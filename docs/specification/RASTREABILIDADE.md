@@ -36,7 +36,7 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 | RF20 | Explicar com RAG | V3 | ai | RF10, RF19 | Referências recuperadas ou aviso de insuficiência | T13, T20, T21 | V3 | NÃO INICIADO |
 | RF21 | Sugerir ações contextualizadas | V3 | ai | RF20 | Sugestões separadas da recomendação oficial | T20 | V3 | NÃO INICIADO |
 | RF22 | Exportar dados de pesquisa | V2 | study | RF24 | Dados por código de participante, sem nomes, e-mails ou segredos | T22 | V2 | NÃO INICIADO |
-| RF23 | Gerenciar usuários e senha | MVP | identity | RF01, D7 | Admin cria, edita e desativa na própria organização; token de redefinição de uso único, com hash e expiração curta | T10; compl.: reuso, expiração e resposta idêntica | I1 (consulta), I2 | EM ANDAMENTO |
+| RF23 | Gerenciar usuários e senha | MVP | identity | RF01, D7 | Admin cria, edita e desativa na própria organização; token de redefinição de uso único, com hash e expiração curta | T10; compl.: reuso, expiração e resposta idêntica | I1 (consulta), I2 | VALIDADO |
 | RF24 | Modo de estudo | V2 | study | RF07, protocolo, D9 | Sessão por participante, cenário, condição e ordem; tempos; instrumentos; isolamento | T23 | V2 | NÃO INICIADO |
 
 ## Requisitos não funcionais (PDF, seção 5)

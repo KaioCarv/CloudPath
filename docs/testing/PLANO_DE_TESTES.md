@@ -3,7 +3,7 @@
 | Nível | Ferramenta | O que prova |
 |---|---|---|
 | Unitário | JUnit, ArchUnit; jqwik a partir do I4 | Regras puras e fronteiras |
-| Integração | Spring, Testcontainers, PostgreSQL 18 | API, permissões e garantias por SQL direto |
+| Integração | Spring, Testcontainers, PostgreSQL 18, Mailpit | API, permissões e garantias por SQL direto |
 | Componente | Vitest, Testing Library | Estados de tela e cliente da API |
 | E2E | Playwright, axe | Fluxos reais em 1280 px e 375 px |
 | Segurança | Trivy, gitleaks, CodeQL; ZAP no I7 | Dependências, segredos, código |

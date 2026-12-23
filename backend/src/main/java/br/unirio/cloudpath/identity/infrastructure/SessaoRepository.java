@@ -108,6 +108,27 @@ public class SessaoRepository {
                 .update();
     }
 
+    public void revogarDoUsuario(UUID usuarioId, Instant agora) {
+        jdbc.sql("update sessao set revogada_em = ? where usuario_id = ? and revogada_em is null")
+                .params(Timestamp.from(agora), usuarioId)
+                .update();
+    }
+
+    /**
+     * Impede que senha e situação mudem até o fim da transação que cria a sessão. Falso se o usuário
+     * já foi desativado.
+     */
+    public boolean bloquearHabilitado(UUID usuarioId) {
+        return jdbc.sql("select 1 from usuario where id = ? and ativo for share")
+                .param(usuarioId).query(Integer.class).optional().isPresent();
+    }
+
+    /** Como {@link #bloquearHabilitado}, e falso também se a senha mudou depois de conferida. */
+    public boolean bloquearComSenha(UUID usuarioId, String senhaHash) {
+        return jdbc.sql("select 1 from usuario where id = ? and ativo and senha_hash = ? for share")
+                .params(usuarioId, senhaHash).query(Integer.class).optional().isPresent();
+    }
+
     private static Sessao mapear(ResultSet rs, int linha) throws SQLException {
         Array perfis = rs.getArray("perfis");
         return new Sessao(

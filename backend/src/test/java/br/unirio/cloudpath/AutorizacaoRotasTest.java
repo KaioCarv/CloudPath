@@ -21,6 +21,7 @@ import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -33,12 +34,21 @@ class AutorizacaoRotasTest extends TesteDeApi {
     private static final Set<Perfil> TODOS = EnumSet.allOf(Perfil.class);
 
     private static final Set<String> PUBLICAS = Set.of(
-            "GET /api/auth/csrf", "POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout");
+            "GET /api/auth/csrf", "POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout",
+            "POST /api/auth/senha/solicitar", "POST /api/auth/senha/redefinir");
 
     private static final Map<String, Set<Perfil>> PROTEGIDAS = Map.of(
             "GET /api/auth/me", TODOS,
             "GET /api/usuarios", EnumSet.of(Perfil.ADMINISTRADOR),
-            "GET /api/usuarios/{id}", EnumSet.of(Perfil.ADMINISTRADOR));
+            "GET /api/usuarios/{id}", EnumSet.of(Perfil.ADMINISTRADOR),
+            "POST /api/usuarios", EnumSet.of(Perfil.ADMINISTRADOR),
+            "PATCH /api/usuarios/{id}", EnumSet.of(Perfil.ADMINISTRADOR),
+            "POST /api/usuarios/{id}/convite", EnumSet.of(Perfil.ADMINISTRADOR));
+
+    /** Corpo válido, para que a recusa só possa vir da permissão ou do escopo. */
+    private static final Map<String, String> CORPOS = Map.of(
+            "POST /api/usuarios", "{\"nome\":\"Nova\",\"email\":\"%s@exemplo.test\",\"perfis\":[\"ANALISTA\"]}",
+            "PATCH /api/usuarios/{id}", "{\"versao\":0,\"nome\":\"Outro nome\"}");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -54,9 +64,9 @@ class AutorizacaoRotasTest extends TesteDeApi {
         for (Perfil p : TODOS) {
             var pessoa = Banco.pessoa(org, p);
             sessoes.put(p, entrar(pessoa));
-            idProprio = pessoa.id();
         }
-        idAlheio = Banco.pessoa(Banco.organizacao(), Perfil.ANALISTA).id();
+        idProprio = Banco.pessoaSemSenha(org, Perfil.ANALISTA).id();
+        idAlheio = Banco.pessoaSemSenha(Banco.organizacao(), Perfil.ANALISTA).id();
     }
 
     @Test
@@ -77,7 +87,7 @@ class AutorizacaoRotasTest extends TesteDeApi {
                                 () -> verificar(chamar(rota.getKey(), idProprio, null), 401, "NAO_AUTENTICADO"))),
                         TODOS.stream().map(p -> rota.getValue().contains(p)
                                 ? DynamicTest.dynamicTest(rota.getKey() + " " + p + ": permitido",
-                                        () -> assertThat(chamar(rota.getKey(), idProprio, p).getStatus()).isEqualTo(200))
+                                        () -> assertThat(chamar(rota.getKey(), idProprio, p).getStatus()).isBetween(200, 204))
                                 : DynamicTest.dynamicTest(rota.getKey() + " " + p + ": 403",
                                         () -> verificar(chamar(rota.getKey(), idProprio, p), 403, "ACESSO_NEGADO"))))
                 .flatMap(s -> s));
@@ -91,13 +101,16 @@ class AutorizacaoRotasTest extends TesteDeApi {
                     var alheio = chamar(rota.getKey(), idAlheio, permitido);
                     var inexistente = chamar(rota.getKey(), UUID.randomUUID(), permitido);
                     verificar(alheio, 404, "NAO_ENCONTRADO");
-                    assertThat(semCorrelacao(alheio)).isEqualTo(semCorrelacao(inexistente));
+                    assertThat(semIdentificadores(alheio)).isEqualTo(semIdentificadores(inexistente));
                 }));
     }
 
     private MockHttpServletResponse chamar(String rota, UUID id, Perfil perfil) throws Exception {
         String[] partes = rota.split(" ");
         var req = comCsrf(request(HttpMethod.valueOf(partes[0]), partes[1].replace("{id}", id.toString())));
+        if (CORPOS.containsKey(rota)) {
+            req.contentType(MediaType.APPLICATION_JSON).content(CORPOS.get(rota).formatted(UUID.randomUUID()));
+        }
         if (perfil != null) {
             req.cookie(sessoes.get(perfil).acesso());
         }
@@ -110,7 +123,7 @@ class AutorizacaoRotasTest extends TesteDeApi {
         assertThat(resposta.getContentAsString()).contains("\"codigo\":\"" + codigo + "\"");
     }
 
-    private static List<String> semCorrelacao(MockHttpServletResponse r) throws Exception {
+    private static List<String> semIdentificadores(MockHttpServletResponse r) throws Exception {
         String corpo = r.getContentAsString().replaceAll("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "ID");
         return List.of(Integer.toString(r.getStatus()), corpo);
     }

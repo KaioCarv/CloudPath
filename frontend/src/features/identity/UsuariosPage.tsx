@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router';
+import { estiloBotao } from '../../components/ui/Button';
 import { DataTable, Pagination, type Coluna } from '../../components/ui/DataTable';
 import { EmptyState, ErrorState } from '../../components/ui/Estados';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -19,7 +20,7 @@ const COLUNAS: Coluna<Usuario>[] = [
     ),
   },
   { titulo: 'Perfis', celula: (u) => <ListaPerfis perfis={u.perfis} /> },
-  { titulo: 'Situação', celula: (u) => <SituacaoUsuario ativo={u.ativo} /> },
+  { titulo: 'Situação', celula: (u) => <SituacaoUsuario usuario={u} /> },
 ];
 
 /** Na URL a página começa em um; valor inválido volta à primeira. */
@@ -35,7 +36,15 @@ export function UsuariosPage() {
 
   return (
     <>
-      <PageHeader titulo="Usuários" descricao="Pessoas com acesso à sua organização." />
+      <PageHeader
+        titulo="Usuários"
+        descricao="Pessoas com acesso à sua organização."
+        acoes={
+          <Link to="/usuarios/novo" className={estiloBotao('primario')}>
+            Novo usuário
+          </Link>
+        }
+      />
       {consulta.isPending && <Skeleton linhas={5} rotulo="Carregando usuários" />}
       {consulta.isError && (
         <ErrorState

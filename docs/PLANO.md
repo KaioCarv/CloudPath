@@ -1,6 +1,6 @@
 # Plano de implementação do CloudPath
 
-- **Estado:** APROVADO em 2026-12-22. I1 autorizado, com D11 e D12 conforme recomendado
+- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada
 - **Data:** 2026-12-22
 - **Base:** PDF v0.3, Prompt Mestre e [ADR 0001](decisions/0001-dc6-rearchitect-refactor.md)
 - **Requisitos e testes:** [matriz de rastreabilidade](specification/RASTREABILIDADE.md)
@@ -97,6 +97,7 @@ O Prompt Mestre cita JUnit 5; o Spring Boot 4.2 usa JUnit 6, com a mesma API Jup
 | 0006 | Escopo dos modelos (D1) | |
 | 0007 | Pré-requisitos de aprovação (D3) | |
 | 0008 | Versões da stack | |
+| 0009 | Senha por link de uso único (D7) | Senha provisória criada pelo administrador: seria conhecida por terceiro |
 
 **Cuidados com RLS (0003):**
 
@@ -287,13 +288,37 @@ I4 não depende de I3. Com duas pessoas, podem correr em paralelo depois do I2.
 
 O CI só poderá ser comprovado depois que houver um repositório remoto e push autorizado. Até lá, as mesmas verificações serão executadas localmente quando a ferramenta estiver disponível.
 
+### 8.2 Segundo incremento (I2)
+
+**Fatia:** um administrador convida uma pessoa, ela define a própria senha pelo link recebido e entra; o administrador edita e desativa; quem esquece a senha a recupera sozinho.
+
+1. Decisão D7 e [ADR 0009](decisions/0009-senha-por-link-de-uso-unico.md).
+2. Migration `V2`: `token_redefinicao`, função de consulta anterior ao login e privilégios mínimos de escrita.
+3. `POST` e `PATCH /api/usuarios`, `POST /api/usuarios/{id}/convite`, `POST /api/auth/senha/solicitar` e `/redefinir`.
+4. Política de senha, limite de pedidos e e-mails; Mailpit no Compose e SMTP por variáveis de ambiente.
+5. Telas de criação, edição, desativação, recuperação e definição de senha.
+
+A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite expirado exigiria apoio técnico.
+
+**Aceite do I2**, verificado em 2026-12-23 ([resultados](testing/RESULTADOS.md))
+
+- [x] Link de uso único, com hash no banco e expiração curta; usos simultâneos: só um vence.
+- [x] Pedido de redefinição com resposta idêntica, exista ou não o e-mail.
+- [x] Desativação e nova senha encerram as sessões; reativar não as restaura.
+- [x] Administrador só alcança a própria organização (T10) e não a deixa sem administrador.
+- [x] Senha curta, comum ou previsível é recusada sem consumir o link.
+- [x] Edição concorrente retorna 409.
+- [x] Fluxos por teclado e sem violações no axe, em 1280 px e 375 px.
+
+**Fora do I2:** troca de senha com a sessão aberta, informando a atual. O PDF não a prevê, e a recuperação por e-mail cobre o caso. Reavaliar no checklist ASVS do I7.
+
 ## 9. Decisões da dupla
 
 | # | Decisão | Recomendação | Prazo |
 |---|---|---|---|
 | **D11** | Local do projeto e Git | Mover para fora do OneDrive (por exemplo, `C:\dev\cloudpath`) e iniciar Git local | **Antes do I1** |
 | **D12** | Isolamento e sessão (ADRs 0003 e 0004) | RLS e tokens opacos | **Antes do I1** |
-| D7 | Senha inicial e e-mail | Link de uso único para definir a senha; Mailpit em desenvolvimento; SMTP configurável | Antes do I2 |
+| **D7** | Senha inicial e e-mail | **Aprovada em 2026-12-23:** link de uso único para a pessoa definir a senha; Mailpit em desenvolvimento; SMTP configurável ([ADR 0009](decisions/0009-senha-por-link-de-uso-unico.md)) | Decidida |
 | D5 | Significado de "status" no inventário | Situação da avaliação mais recente: sem avaliação, em rascunho, aguardando revisão, revisada | Antes do I3 |
 | D1 | Escopo dos modelos | `WER-2025-v1` global e somente leitura; novas versões pertencem à organização que as criou | Antes do I4 |
 | D4 | Quem edita uma avaliação | Só o autor; os demais consultam | Antes do I5 |

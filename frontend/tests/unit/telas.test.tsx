@@ -14,6 +14,7 @@ const usuario = (nome: string, ativo = true) => ({
   email: `${nome.toLowerCase()}@exemplo.test`,
   perfis: ['ANALISTA'],
   ativo,
+  senhaDefinida: true,
   criadoEm: '2026-12-22T12:00:00Z',
   versao: 0,
 });

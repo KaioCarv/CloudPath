@@ -38,8 +38,16 @@ public class Usuario {
     @Column(nullable = false, updatable = false)
     private Instant criadoEm;
 
+    @Column(nullable = false)
+    private Instant atualizadoEm;
+
+    /** Somente leitura: a senha é gravada apenas pelo link de uso único (ADR 0009). */
+    @Column(insertable = false, updatable = false)
+    private String senhaHash;
+
+    /** Nulo até a primeira gravação, o que distingue registro novo de existente. */
     @Version
-    private long versao;
+    private Long versao;
 
     @ElementCollection
     @CollectionTable(name = "usuario_perfil", joinColumns = @JoinColumn(name = "usuario_id"))
@@ -48,6 +56,47 @@ public class Usuario {
     private Set<Perfil> perfis = new TreeSet<>();
 
     protected Usuario() {}
+
+    public Usuario(UUID organizacaoId, String nome, String email, Set<Perfil> perfis, Instant agora) {
+        this.id = UUID.randomUUID();
+        this.organizacaoId = organizacaoId;
+        this.nome = nome;
+        this.email = email;
+        this.perfis.addAll(perfis);
+        this.ativo = true;
+        this.criadoEm = agora;
+        this.atualizadoEm = agora;
+    }
+
+    public void renomear(String nome, Instant agora) {
+        this.nome = nome;
+        this.atualizadoEm = agora;
+    }
+
+    public void mudarEmail(String email, Instant agora) {
+        this.email = email;
+        this.atualizadoEm = agora;
+    }
+
+    public void definirPerfis(Set<Perfil> perfis, Instant agora) {
+        this.perfis.retainAll(perfis);
+        this.perfis.addAll(perfis);
+        this.atualizadoEm = agora;
+    }
+
+    public void definirAtivo(boolean ativo, Instant agora) {
+        this.ativo = ativo;
+        this.atualizadoEm = agora;
+    }
+
+    /** Capaz de entrar e administrar a organização. */
+    public boolean administradorApto() {
+        return ativo && temSenha() && perfis.contains(Perfil.ADMINISTRADOR);
+    }
+
+    public boolean temSenha() {
+        return senhaHash != null;
+    }
 
     public UUID getId() {
         return id;
@@ -69,7 +118,7 @@ public class Usuario {
         return criadoEm;
     }
 
-    public long getVersao() {
+    public Long getVersao() {
         return versao;
     }
 

@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 const VARIANTES = {
   primario: 'bg-primaria text-superficie hover:bg-primaria-forte',
   secundario: 'border border-contorno bg-superficie text-texto hover:bg-fundo',
+  perigo: 'border border-erro bg-superficie text-erro hover:bg-erro-suave',
   sutil: 'text-texto-secundario hover:bg-primaria-suave hover:text-primaria-forte',
 };
 

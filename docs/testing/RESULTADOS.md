@@ -53,3 +53,38 @@ Stack isolada, com volume novo e a imagem `nginx:1.30.9-alpine-slim`.
 | `dependabot.yml` | Esquema `dependabot-2.0` do SchemaStore | Válido |
 
 O CI do GitHub, com CodeQL, passou no commit `efb5d44`, anterior a esta atualização. O Dependabot está ativo; seus bloqueios seguem o [ADR 0008](../decisions/0008-versoes-da-stack.md).
+
+## Incremento 2, 2026-12-23
+
+Mesmo ambiente do I1, com Mailpit 1.35.1. Linha de base antes das mudanças: 70 testes do backend, 0 falhas. O E2E usou uma stack isolada, com volume e `.env` novos.
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Backend | `./mvnw verify` | 133 testes, 0 falhas |
+| Frontend | `npm run verificar` | Formato, lint, tipos e build sem erros; 22 testes, 0 falhas |
+| E2E e axe | `npm run e2e` | 24 testes (12 em 1280 px e 12 em 375 px), 0 falhas, em duas rodadas seguidas |
+| Teste T10 do E2E, após a correção 1 | `npx playwright test identidade.spec.ts -g "T10" --repeat-each=10 --workers=4` | 20 execuções, 0 falhas |
+| Imagens do backend e do frontend | Trivy 0.77.0, HIGH e CRITICAL | 0 nas duas |
+| Imagem do Mailpit, só local | Trivy 0.77.0, HIGH e CRITICAL | 0 críticas; 1 HIGH em 3 pacotes. Ver [segurança](../architecture/SEGURANCA.md#riscos-conhecidos) |
+| Segredos | gitleaks 8.30.1, modo `dir` | Nenhum encontrado |
+| Workflow | actionlint 1.7.12 | Sem erros |
+| Log da API durante o E2E | Busca por endereço de e-mail e por link de senha | Nenhuma ocorrência |
+
+### Sabotagem controlada
+
+| Proteção removida em cópia temporária | Resultado |
+|---|---|
+| Uso único do link, revogação de sessões, bloqueio da linha no login, lista de senhas comuns, liberação do limite de login, contagem de administradores, invalidação de links | 12 falhas, ao menos uma por proteção |
+| Serialização das alterações de usuários | Dois administradores se desativaram mutuamente em 25 de 25 repetições; com a proteção, em nenhuma de 25 |
+
+### Defeitos encontrados e corrigidos
+
+1. **Login desfeito por uma renovação em andamento (herdado do I1).** Falhou em 1 de 24 no E2E. O trace mostrou o 401 de uma renovação sem sessão apagando os cookies do login recém-concluído. O teste `renovacaoRecusadaNaoAlteraCookies` falha no código antigo. Ver [ADR 0004](../decisions/0004-sessao-com-tokens-opacos.md).
+2. **E2E com seis logins simultâneos na mesma conta.** Falhou em 1 de 6. O limite de 5 tentativas conta as que estão em andamento; confirmado com 4, 5, 6 e 8 logins simultâneos. O teste passou a entrar em sequência, e o comportamento consta dos riscos conhecidos.
+
+### Não verificado
+
+- Envio por um servidor SMTP real com TLS. Foi testada a recusa quando o servidor não oferece STARTTLS.
+- Diferença de tempo entre conta existente e inexistente na recuperação de senha.
+- Leitor de tela, Lighthouse e outros navegadores além do Chromium.
+- CI do GitHub: depende de push.

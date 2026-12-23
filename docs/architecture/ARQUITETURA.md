@@ -1,6 +1,6 @@
 # Arquitetura
 
-Estado: incremento 1. Decisões em [docs/decisions](../decisions/).
+Estado: incremento 2. Decisões em [docs/decisions](../decisions/).
 
 ## Contêineres
 
@@ -10,6 +10,7 @@ flowchart LR
   N -->|/api, rede interna| B[backend: Spring Boot]
   B -->|cloudpath_app| D[(PostgreSQL 18)]
   B -.->|cloudpath_owner, só Flyway e semente| D
+  B -->|SMTP| M[servidor de e-mail<br/>Mailpit no ambiente local]
 ```
 
 SPA e API compartilham a origem. Por isso não há CORS habilitado, e os cookies usam `SameSite=Strict`.
@@ -49,6 +50,30 @@ sequenceDiagram
     A-->>N: 401
   end
 ```
+
+## Senha por link de uso único
+
+Convite e redefinição usam o mesmo mecanismo ([ADR 0009](../decisions/0009-senha-por-link-de-uso-unico.md)).
+
+```mermaid
+sequenceDiagram
+  participant N as Navegador
+  participant A as API
+  participant B as Banco
+  participant E as E-mail
+  N->>A: POST /api/auth/senha/solicitar
+  A-->>N: 202, sem consultar a conta
+  A->>B: em segundo plano: invalida o link anterior e grava o novo hash
+  A->>E: link com o token no fragmento da URL
+  N->>A: POST /api/auth/senha/redefinir (token e senha)
+  A->>B: auth_buscar_token_senha(hash)
+  A->>A: política de senha (recusa não consome o link)
+  A->>B: uma transação: grava a senha, consome o link, revoga sessões, audita
+  A-->>N: 204
+  A->>E: aviso de senha definida
+```
+
+Login e renovação bloqueiam a linha do usuário ao criar a sessão. Assim, uma troca de senha ou desativação simultânea nunca deixa sessão para trás.
 
 ## Requisição autenticada
 

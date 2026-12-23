@@ -10,10 +10,11 @@ type Servidor = Record<string, () => Resultado>;
 
 /** Simula apenas a rede. Rota não prevista falha de forma explícita. */
 export function simularApi(servidor: Servidor) {
-  const chamadas: { rota: string; cabecalhos: Headers }[] = [];
+  const chamadas: { rota: string; cabecalhos: Headers; corpo: unknown }[] = [];
   vi.stubGlobal('fetch', async (url: string, opcoes: RequestInit = {}) => {
     const rota = `${opcoes.method ?? 'GET'} ${url}`;
-    chamadas.push({ rota, cabecalhos: new Headers(opcoes.headers) });
+    const corpo: unknown = typeof opcoes.body === 'string' ? JSON.parse(opcoes.body) : undefined;
+    chamadas.push({ rota, cabecalhos: new Headers(opcoes.headers), corpo });
     if (rota === 'GET /api/auth/csrf') {
       document.cookie = 'XSRF-TOKEN=token-csrf';
       return new Response(null, { status: 204 });

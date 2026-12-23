@@ -9,6 +9,140 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/usuarios" : {
+      "get" : {
+        "tags" : [ "Usuários" ],
+        "summary" : "Lista os usuários da organização, em ordem de nome",
+        "operationId" : "listar",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 100000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaRespostaUsuarioResumo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Usuários" ],
+        "summary" : "Cria um usuário sem senha e envia o convite. 409 se o e-mail já estiver em uso",
+        "operationId" : "criar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NovoUsuarioRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UsuarioCriado"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/usuarios/{id}/convite" : {
+      "post" : {
+        "tags" : [ "Usuários" ],
+        "summary" : "Envia novo convite e invalida o anterior. 409 se o usuário já tiver senha ou estiver desativado",
+        "operationId" : "convidar",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/auth/senha/solicitar" : {
+      "post" : {
+        "tags" : [ "Senha" ],
+        "summary" : "Pede um link para redefinir a senha. A resposta é a mesma, exista ou não o e-mail",
+        "operationId" : "solicitar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SolicitacaoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        }
+      }
+    },
+    "/api/auth/senha/redefinir" : {
+      "post" : {
+        "tags" : [ "Senha" ],
+        "summary" : "Define a senha com o link de uso único e encerra as sessões abertas da pessoa",
+        "operationId" : "redefinir",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RedefinicaoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/auth/refresh" : {
       "post" : {
         "tags" : [ "Autenticação" ],
@@ -55,48 +189,6 @@
         }
       }
     },
-    "/api/usuarios" : {
-      "get" : {
-        "tags" : [ "Usuários" ],
-        "summary" : "Lista os usuários da organização, em ordem de nome",
-        "operationId" : "listar",
-        "parameters" : [ {
-          "name" : "page",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32",
-            "default" : 0,
-            "maximum" : 100000,
-            "minimum" : 0
-          }
-        }, {
-          "name" : "size",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32",
-            "default" : 20,
-            "maximum" : 100,
-            "minimum" : 1
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PaginaRespostaUsuarioResumo"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/usuarios/{id}" : {
       "get" : {
         "tags" : [ "Usuários" ],
@@ -111,6 +203,42 @@
             "format" : "uuid"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UsuarioResumo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Usuários" ],
+        "summary" : "Altera os campos informados. Desativar encerra as sessões. 409 em conflito de versão, e-mail em uso ou se a organização ficaria sem administrador",
+        "operationId" : "alterar",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlteracaoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -159,47 +287,41 @@
   },
   "components" : {
     "schemas" : {
-      "LoginRequisicao" : {
+      "NovoUsuarioRequisicao" : {
         "type" : "object",
         "properties" : {
+          "nome" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
           "email" : {
             "type" : "string",
             "format" : "email",
             "maxLength" : 254,
             "minLength" : 0
           },
-          "senha" : {
-            "type" : "string",
-            "maxLength" : 128,
-            "minLength" : 0
-          }
-        },
-        "required" : [ "email", "senha" ]
-      },
-      "PaginaRespostaUsuarioResumo" : {
-        "type" : "object",
-        "properties" : {
-          "itens" : {
+          "perfis" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/UsuarioResumo"
-            }
+              "type" : "string",
+              "enum" : [ "ADMINISTRADOR", "ANALISTA", "GESTOR", "PESQUISADOR" ]
+            },
+            "minItems" : 1,
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "email", "nome", "perfis" ]
+      },
+      "UsuarioCriado" : {
+        "type" : "object",
+        "properties" : {
+          "usuario" : {
+            "$ref" : "#/components/schemas/UsuarioResumo"
           },
-          "pagina" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "tamanho" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "totalItens" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "totalPaginas" : {
-            "type" : "integer",
-            "format" : "int32"
+          "conviteEnviado" : {
+            "type" : "boolean"
           }
         }
       },
@@ -226,6 +348,9 @@
           "ativo" : {
             "type" : "boolean"
           },
+          "senhaDefinida" : {
+            "type" : "boolean"
+          },
           "criadoEm" : {
             "type" : "string",
             "format" : "date-time"
@@ -233,6 +358,113 @@
           "versao" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "SolicitacaoRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
+      },
+      "RedefinicaoRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "senha" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 12
+          }
+        },
+        "required" : [ "senha", "token" ]
+      },
+      "LoginRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "senha" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email", "senha" ]
+      },
+      "AlteracaoRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nome" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "perfis" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ADMINISTRADOR", "ANALISTA", "GESTOR", "PESQUISADOR" ]
+            },
+            "maxItems" : 2147483647,
+            "minItems" : 1,
+            "uniqueItems" : true
+          },
+          "ativo" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "versao" ]
+      },
+      "PaginaRespostaUsuarioResumo" : {
+        "type" : "object",
+        "properties" : {
+          "itens" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UsuarioResumo"
+            }
+          },
+          "pagina" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tamanho" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPaginas" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

@@ -20,6 +20,24 @@ services:
       timeout: 3s
       retries: 20
 
+  # Recebe todo e-mail do ambiente local e não repassa nada. Caixa em http://localhost:8025
+  email:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_DISABLE_VERSION_CHECK: 'true'
+    user: '65534:65534'
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - 127.0.0.1:${CLOUDPATH_PORTA_EMAIL:-8025}:8025
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
   backend:
     build: ./backend
     environment:
@@ -28,12 +46,19 @@ services:
       CLOUDPATH_DB_OWNER_SENHA: ${CLOUDPATH_DB_OWNER_SENHA:?}
       CLOUDPATH_DB_APP_SENHA: ${CLOUDPATH_DB_APP_SENHA:?}
       CLOUDPATH_SEED_SENHA: ${CLOUDPATH_SEED_SENHA:-}
+      CLOUDPATH_SMTP_HOST: email
+      CLOUDPATH_SMTP_PORTA: 1025
+      CLOUDPATH_SMTP_EXIGIR_TLS: 'false'
+      CLOUDPATH_EMAIL_REMETENTE: CloudPath <nao-responda@cloudpath.test>
+      CLOUDPATH_URL_PUBLICA: http://localhost:${CLOUDPATH_PORTA:-8080}
     read_only: true
     tmpfs: /tmp
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on:
       banco:
+        condition: service_healthy
+      email:
         condition: service_healthy
 
   frontend:

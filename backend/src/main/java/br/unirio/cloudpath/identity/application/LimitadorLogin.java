@@ -1,63 +1,54 @@
 package br.unirio.cloudpath.identity.application;
 
-import br.unirio.cloudpath.shared.web.MuitasTentativasException;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
-import io.github.bucket4j.Bucket;
-import io.github.bucket4j.ConsumptionProbe;
-import java.util.ArrayList;
+import br.unirio.cloudpath.identity.application.Limitador.Limite;
+import br.unirio.cloudpath.identity.application.Limitador.Reserva;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
 
-/**
- * Limita falhas de login por conta e origem, por conta e por origem (RNF01, T14). O estado fica em
- * memória: vale para uma única instância e é perdido ao reiniciar.
- */
+/** Limita falhas de login por conta e origem, por conta e por origem (RNF01, T14). */
 @Component
 class LimitadorLogin {
 
     private final LoginProperties config;
-    private final Cache<String, Bucket> baldes;
+    private final Limitador limitador;
 
     LimitadorLogin(LoginProperties config) {
         this.config = config;
-        this.baldes = Caffeine.newBuilder().maximumSize(100_000).expireAfterAccess(config.janela()).build();
+        this.limitador = new Limitador(config.janela());
     }
 
     /** Reserva a tentativa antes de conferir a senha, para que chamadas simultâneas não burlem o limite. */
     Tentativa iniciar(String email, String origem) {
-        var reservados = new ArrayList<Bucket>();
-        boolean esgotou = false;
-        for (Bucket balde : List.of(
-                balde("par:" + email + "|" + origem, config.tentativasPorContaEOrigem()),
-                balde("conta:" + email, config.tentativasPorConta()),
-                balde("origem:" + origem, config.tentativasPorOrigem()))) {
-            ConsumptionProbe sonda = balde.tryConsumeAndReturnRemaining(1);
-            if (!sonda.isConsumed()) {
-                reservados.forEach(b -> b.addTokens(1));
-                throw new MuitasTentativasException(
-                        Math.max(1, TimeUnit.NANOSECONDS.toSeconds(sonda.getNanosToWaitForRefill())));
-            }
-            esgotou |= sonda.getRemainingTokens() == 0;
-            reservados.add(balde);
+        return new Tentativa(limitador.reservar(List.of(
+                new Limite(chavePar(email, origem), config.tentativasPorContaEOrigem()),
+                new Limite(chaveConta(email), config.tentativasPorConta()),
+                new Limite("origem:" + origem, config.tentativasPorOrigem()))));
+    }
+
+    /** Após definir a senha pelo link, a pessoa não deve esperar o bloqueio causado pela senha esquecida. */
+    void liberar(String email, String origem) {
+        limitador.liberar(chavePar(email, origem), chaveConta(email));
+    }
+
+    private static String chavePar(String email, String origem) {
+        return "par:" + email + "|" + origem;
+    }
+
+    private static String chaveConta(String email) {
+        return "conta:" + email;
+    }
+
+    record Tentativa(Reserva reserva) {
+
+        /** Indica que, se falhar, esta tentativa inicia o bloqueio temporário. */
+        boolean ultima() {
+            return reserva.ultima();
         }
-        return new Tentativa(List.copyOf(reservados), esgotou);
-    }
-
-    private Bucket balde(String chave, int capacidade) {
-        return baldes.get(chave, c -> Bucket.builder()
-                .addLimit(l -> l.capacity(capacidade).refillIntervally(capacidade, config.janela()))
-                .build());
-    }
-
-    /** @param ultima indica que, se falhar, esta tentativa inicia o bloqueio temporário */
-    record Tentativa(List<Bucket> baldes, boolean ultima) {
 
         /** Só falhas contam para o limite. */
         void sucesso() {
-            baldes.getFirst().reset();
-            baldes.stream().skip(1).forEach(b -> b.addTokens(1));
+            reserva.baldes().getFirst().reset();
+            reserva.baldes().stream().skip(1).forEach(b -> b.addTokens(1));
         }
     }
 }

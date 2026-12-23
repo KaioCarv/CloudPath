@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Estado: incremento 1, migration `V1`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
+Estado: incremento 2, migrations `V1` e `V2`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
 
 ```mermaid
 erDiagram
@@ -8,6 +8,7 @@ erDiagram
   organizacao ||--o{ auditoria : registra
   usuario ||--o{ usuario_perfil : acumula
   usuario ||--o{ sessao : abre
+  usuario ||--o{ token_redefinicao : recebe
   organizacao {
     uuid id PK
     varchar nome
@@ -39,6 +40,17 @@ erDiagram
     timestamptz usada_em
     timestamptz revogada_em
   }
+  token_redefinicao {
+    uuid id PK
+    uuid organizacao_id FK
+    uuid usuario_id FK
+    varchar finalidade "CONVITE ou REDEFINICAO"
+    bytea token_hash UK "SHA-256"
+    timestamptz criado_em
+    timestamptz expira_em
+    timestamptz usado_em
+    timestamptz invalidado_em
+  }
   auditoria {
     uuid id PK
     uuid organizacao_id FK
@@ -57,8 +69,9 @@ erDiagram
 |---|---|
 | Isolamento | RLS com `FORCE` em todas as tabelas. Sem organização definida, nenhuma linha |
 | Vínculo entre tabelas | FK composta com `organizacao_id` |
-| Leitura antes do login | `auth_buscar_credencial` e `auth_buscar_sessao`, com uma linha no máximo |
+| Leitura antes do login | `auth_buscar_credencial`, `auth_buscar_sessao` e `auth_buscar_token_senha`, com uma linha no máximo |
+| Um link de senha vigente por pessoa | Índice único parcial em `token_redefinicao` |
 | Auditoria só de inserção | Trigger, que vale também para o dono, e ausência de permissão |
-| Privilégio mínimo | `cloudpath_app` só lê organizações e usuários; em `sessao`, altera apenas uso e revogação |
+| Privilégio mínimo | `cloudpath_app` só lê organizações. Cria usuário sem senha, não o apaga nem o muda de organização. Em `sessao` e `token_redefinicao`, altera apenas uso e revogação |
 
 `ator_id` fica vazio quando a ação não prova identidade, como login recusado. O alvo vai em `recurso_id`.

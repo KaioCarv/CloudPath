@@ -6,7 +6,7 @@ O CloudPath recomenda uma estratégia por meio de uma árvore de decisão determ
 
 ## Estado atual
 
-**Incremento 1 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, consulta de usuários e auditoria. **Ainda não existem** inventário, árvore de decisão nem avaliações. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
+**Incremento 2 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único e auditoria. **Ainda não existem** inventário, árvore de decisão nem avaliações. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
 
 ## Executar
 
@@ -15,6 +15,8 @@ Pré-requisito: Docker com Compose.
 1. Copie `.env.example` para `.env` e preencha as quatro senhas. O arquivo sugere um comando para gerá-las.
 2. Execute `docker compose up --build -d --wait`.
 3. Abra <http://localhost:8080> no Chrome, Edge ou Firefox.
+
+Os e-mails do ambiente local não saem da máquina: ficam em <http://localhost:8025> (Mailpit).
 
 Para parar: `docker compose down`. Os dados permanecem no volume `cloudpath_dados`.
 
@@ -27,7 +29,7 @@ São sintéticas e existem só no perfil `dev`. A senha de todas é o valor de `
 | Aurora | `administrador@aurora.test`, `analista@aurora.test`, `gestor@aurora.test`, `pesquisador@aurora.test` |
 | Boreal | `administrador@boreal.test`, `analista@boreal.test`, `gestor@boreal.test`, `pesquisador@boreal.test` |
 
-Só administradores acessam a lista de usuários. Os demais perfis veem, por enquanto, apenas a própria conta.
+Só administradores gerenciam usuários. Ao criar um, abra o convite no Mailpit para definir a senha. Os demais perfis veem, por enquanto, apenas a própria conta.
 
 ## Desenvolver
 
@@ -39,6 +41,19 @@ Requer também Java 21 e Node 22.22 ou superior.
 | Formato, lint, tipos, testes e build | `frontend/` | `npm ci` e `npm run verificar` |
 | Interface com recarga, usando a API do Compose | `frontend/` | `npm run dev` |
 | Testes no navegador, com o Compose ativo | `frontend/` | `npx playwright install chromium` e `npm run e2e` |
+
+## Configurar o envio de e-mail
+
+O Compose já aponta para o Mailpit. Em outro ambiente, defina na API:
+
+| Variável | Conteúdo |
+|---|---|
+| `CLOUDPATH_SMTP_HOST` | Servidor SMTP. Obrigatória |
+| `CLOUDPATH_SMTP_PORTA` | Padrão: 587 |
+| `CLOUDPATH_SMTP_USUARIO`, `CLOUDPATH_SMTP_SENHA` | Credenciais, se o servidor exigir |
+| `CLOUDPATH_SMTP_EXIGIR_TLS` | Padrão: `true` (STARTTLS). Use `false` só com servidor local |
+| `CLOUDPATH_EMAIL_REMETENTE` | Ex.: `CloudPath <nao-responda@exemplo.org>`. Obrigatória |
+| `CLOUDPATH_URL_PUBLICA` | Endereço da interface, usado nos links. Obrigatória |
 
 ## Documentação
 
@@ -53,7 +68,7 @@ Requer também Java 21 e Node 22.22 ou superior.
 | Sintoma | Causa e solução |
 |---|---|
 | `Copie .env.example para .env` | O `.env` não existe ou está incompleto |
-| Porta ocupada | Altere `CLOUDPATH_PORTA` ou `CLOUDPATH_PORTA_BANCO` no `.env` |
+| Porta ocupada | Altere `CLOUDPATH_PORTA`, `CLOUDPATH_PORTA_BANCO` ou `CLOUDPATH_PORTA_EMAIL` no `.env` |
 | Backend não conecta após mudar uma senha do banco | As senhas são gravadas na criação do volume. Restaure a anterior. Recriar com `docker compose down -v` **apaga os dados** |
 | Contas de demonstração não aparecem | `CLOUDPATH_SEED_SENHA` tem menos de 12 caracteres |
 | Login não se mantém no Safari | O navegador pode recusar cookies `Secure` em HTTP local |
@@ -61,5 +76,5 @@ Requer também Java 21 e Node 22.22 ou superior.
 ## Limitações
 
 - O Compose é só para uso local: não há TLS nem configuração de produção.
-- O limite de tentativas de login fica em memória, para uma única instância.
-- Sessões expiradas ainda não são removidas do banco (decisão D10, retenção).
+- Os limites de login e de pedidos de senha ficam em memória, para uma única instância.
+- Sessões e links de senha expirados ainda não são removidos do banco (decisão D10, retenção).

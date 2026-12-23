@@ -66,13 +66,15 @@ class SementeDesenvolvimento implements ApplicationRunner {
         for (Perfil perfil : Perfil.values()) {
             UUID id = identificador(numero, perfil.ordinal() + 1);
             String papel = perfil.name().toLowerCase(java.util.Locale.ROOT);
-            executar(conexao, """
+            boolean novo = executar(conexao, """
                     insert into usuario (id, organizacao_id, nome, email, senha_hash)
                     values (?, ?, ?, ?, ?) on conflict do nothing
                     """, id, org, "Pessoa " + papel + " de exemplo", papel + "@" + dominio + ".test",
-                    codificador.encode(senhaDemonstracao));
-            executar(conexao, "insert into usuario_perfil (usuario_id, perfil) values (?, ?) on conflict do nothing",
-                    id, perfil.name());
+                    codificador.encode(senhaDemonstracao)) == 1;
+            // Usuário existente pode ter sido alterado pela interface; a semente não desfaz a mudança.
+            if (novo) {
+                executar(conexao, "insert into usuario_perfil (usuario_id, perfil) values (?, ?)", id, perfil.name());
+            }
         }
     }
 
@@ -81,12 +83,12 @@ class SementeDesenvolvimento implements ApplicationRunner {
         return new UUID(((long) organizacao << 32) | 0x4000L, 0x8000_0000_0000_0000L | sequencia);
     }
 
-    private static void executar(Connection conexao, String sql, Object... parametros) throws SQLException {
+    private static int executar(Connection conexao, String sql, Object... parametros) throws SQLException {
         try (var comando = conexao.prepareStatement(sql)) {
             for (int i = 0; i < parametros.length; i++) {
                 comando.setObject(i + 1, parametros[i]);
             }
-            comando.execute();
+            return comando.execute() ? 0 : comando.getUpdateCount();
         }
     }
 }

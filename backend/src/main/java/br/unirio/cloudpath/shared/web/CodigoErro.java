@@ -10,6 +10,12 @@ public enum CodigoErro {
     ACESSO_NEGADO(HttpStatus.FORBIDDEN, "Seu perfil não permite esta ação"),
     CSRF_INVALIDO(HttpStatus.FORBIDDEN, "Token CSRF ausente ou inválido"),
     NAO_ENCONTRADO(HttpStatus.NOT_FOUND, "Recurso não encontrado"),
+    CONFLITO_DE_VERSAO(HttpStatus.CONFLICT, "O registro foi alterado por outra pessoa. Recarregue e tente novamente"),
+    EMAIL_EM_USO(HttpStatus.CONFLICT, "Este e-mail já está em uso"),
+    ULTIMO_ADMINISTRADOR(HttpStatus.CONFLICT, "A organização precisa manter ao menos um administrador ativo"),
+    CONVITE_NAO_APLICAVEL(HttpStatus.CONFLICT, "O convite só pode ser enviado a usuário ativo e ainda sem senha"),
+    LINK_INVALIDO(HttpStatus.BAD_REQUEST, "Link inválido, expirado ou já utilizado"),
+    EMAIL_NAO_ENVIADO(HttpStatus.SERVICE_UNAVAILABLE, "Não foi possível enviar o e-mail. Tente novamente mais tarde"),
     MUITAS_TENTATIVAS(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde antes de tentar novamente"),
     REQUISICAO_INVALIDA(HttpStatus.BAD_REQUEST, "Requisição inválida"),
     ERRO_INTERNO(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno");

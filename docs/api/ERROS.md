@@ -21,7 +21,13 @@ Formato `application/problem+json` (RFC 9457):
 | `ACESSO_NEGADO` | 403 | Perfil sem permissão |
 | `CSRF_INVALIDO` | 403 | Cabeçalho `X-XSRF-TOKEN` ausente ou incorreto |
 | `NAO_ENCONTRADO` | 404 | Inexistente ou de outra organização |
-| `MUITAS_TENTATIVAS` | 429 | Limite de login. Traz `Retry-After`, em segundos |
+| `LINK_INVALIDO` | 400 | Link de senha inexistente, expirado, usado, substituído ou de conta desativada. Não informa qual |
+| `CONFLITO_DE_VERSAO` | 409 | `versao` diferente da atual. Recarregue antes de repetir |
+| `EMAIL_EM_USO` | 409 | E-mail já cadastrado, em qualquer organização |
+| `ULTIMO_ADMINISTRADOR` | 409 | A mudança deixaria a organização sem administrador ativo com senha |
+| `CONVITE_NAO_APLICAVEL` | 409 | Usuário desativado ou que já definiu a senha |
+| `EMAIL_NAO_ENVIADO` | 503 | O servidor SMTP não aceitou o convite |
+| `MUITAS_TENTATIVAS` | 429 | Limite de login ou de pedidos de senha. Traz `Retry-After`, em segundos |
 | `ERRO_INTERNO` | 500 | Falha não prevista. Informe o `correlacaoId` |
 
 Toda resposta traz `X-Correlacao-Id`.

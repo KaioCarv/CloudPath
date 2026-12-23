@@ -69,12 +69,11 @@ class AutenticacaoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Renova a sessão com rotação do token. Reuso encerra a sessão")
     void renovar(HttpServletRequest req, HttpServletResponse resp) {
-        var tokens = CookiesSessao.ler(req, CookiesSessao.RENOVACAO).flatMap(autenticacao::renovar);
-        if (tokens.isEmpty()) {
-            CookiesSessao.apagar(resp);
-            throw new ApiException(CodigoErro.NAO_AUTENTICADO);
-        }
-        CookiesSessao.gravar(resp, tokens.get());
+        // A recusa não apaga cookies: poderia remover os de um login concluído nesse intervalo.
+        var tokens = CookiesSessao.ler(req, CookiesSessao.RENOVACAO)
+                .flatMap(autenticacao::renovar)
+                .orElseThrow(() -> new ApiException(CodigoErro.NAO_AUTENTICADO));
+        CookiesSessao.gravar(resp, tokens);
     }
 
     @PostMapping("/logout")

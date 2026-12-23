@@ -1,15 +1,15 @@
-import { QueryCache, QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { consultaSessao } from '../features/identity/api';
 import { ApiError, semSessao } from '../lib/api';
 
 export function criarCliente() {
+  // Sessão encerrada durante o uso: volta ao login.
+  const onError = (erro: Error) => {
+    if (semSessao(erro)) cliente.setQueryData(consultaSessao.queryKey, null);
+  };
   const cliente: QueryClient = new QueryClient({
-    queryCache: new QueryCache({
-      // Sessão encerrada durante o uso: volta ao login.
-      onError: (erro) => {
-        if (semSessao(erro)) cliente.setQueryData(consultaSessao.queryKey, null);
-      },
-    }),
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {
         staleTime: 10_000,

@@ -55,7 +55,8 @@ class SegurancaConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST,
-                                "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
+                                "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
+                                "/api/auth/senha/solicitar", "/api/auth/senha/redefinir").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/actuator/health", "/actuator/health/*", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())

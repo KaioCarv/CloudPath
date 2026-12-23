@@ -130,6 +130,12 @@ public final class Banco {
         });
     }
 
+    public static Pessoa pessoaSemSenha(UUID organizacao, Perfil... perfis) throws SQLException {
+        var pessoa = pessoa(organizacao, perfis);
+        comoDono(organizacao, c -> atualizar(c, "update usuario set senha_hash = null where id = ?", pessoa.id()));
+        return pessoa;
+    }
+
     public static List<String> acoesAuditadas(UUID organizacao) throws SQLException {
         return comoApp(organizacao, c -> textos(c, "select acao from auditoria order by ocorrida_em, acao"));
     }

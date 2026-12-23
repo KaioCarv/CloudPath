@@ -1,13 +1,20 @@
 # Segurança
 
-Estado: incremento 1. O checklist ASVS completo e o ZAP pertencem ao I7.
+Estado: incremento 2. O checklist ASVS completo e o ZAP pertencem ao I7.
 
 | Ameaça | Controle | Evidência |
 |---|---|---|
 | Acesso a dados de outra organização | RLS, FK composta, 404 idêntico ao de inexistente | `EsquemaTest`, `AutorizacaoRotasTest`, E2E T10 |
 | Rota nova sem permissão | Teste que compara todas as rotas à matriz declarada | `AutorizacaoRotasTest` |
 | Adivinhação de senha | Limites por conta e origem (5), conta (20) e origem (50) em 15 min | T14, `LimitadorLoginTest` |
-| Descoberta de contas | Mesma resposta e mesmo cálculo de hash | `recusasSaoIndistinguiveis` (conteúdo; o tempo não foi medido) |
+| Descoberta de contas no login | Mesma resposta e mesmo cálculo de hash | `recusasSaoIndistinguiveis` (conteúdo; o tempo não foi medido) |
+| Descoberta de contas na recuperação | 202 antes de consultar a conta; mesmo limite para todos | `RF23_respostaIdentica...`, `RNF01_limiteDePedidos...` (conteúdo; o tempo não foi medido) |
+| Uso indevido do link de senha | 256 bits, só hash no banco, uso único atômico, 30 min ou 24 h, um vigente por pessoa | `SenhaTest`, `EsquemaTest` |
+| Link apontando para site falso | Endereço fixo na configuração, sem usar `Host` | `linkUsaOEnderecoConfigurado...` |
+| Senha previsível | 12 a 128 caracteres, lista das 5.000 mais comuns, sem nome do e-mail ou do produto | `PoliticaSenhaTest` |
+| Sessão que sobrevive à troca de senha ou à desativação | Revogação na mesma transação, com bloqueio da linha do usuário | `loginComSenhaTrocada...`, `RF23_desativacao...` |
+| Organização sem administrador | Contagem serializada por organização | `administradoresNaoSeDesativam...` |
+| Tomada de conta por administrador | Não vê nem define senha; não gera link para quem já tem senha; troca de e-mail é auditada e avisada ao endereço anterior | `GestaoUsuariosTest` |
 | Roubo de token | `HttpOnly`, `Secure`, `Strict`; só hash no banco; detecção de reuso após 10 s | `AutenticacaoTest` |
 | CSRF | Token em toda escrita, inclusive login | `escritaSemCsrfERejeitada` |
 | XSS | CSP sem `unsafe-inline`, React, cookies ilegíveis ao script | E2E |
@@ -18,6 +25,10 @@ Estado: incremento 1. O checklist ASVS completo e o ZAP pertencem ao I7.
 ## Riscos conhecidos
 
 - **Bloqueio de conta alheia:** 20 falhas bloqueiam a conta por até 15 minutos, inclusive para a pessoa legítima. É o custo de conter ataques distribuídos.
+- **Troca de e-mail pelo administrador:** quem troca o e-mail de alguém por um que controla pode pedir a redefinição. O controle é detectivo: auditoria e aviso ao endereço anterior.
+- **E-mail único global:** ao cadastrar, o administrador recebe 409 se o e-mail existir em outra organização. Decorre de L8, do plano.
+- **Logins simultâneos:** a tentativa é reservada antes de conferir a senha. Mais de 5 logins corretos ao mesmo tempo, com a mesma conta e origem, recebem 429.
+- **Mailpit 1.35.1:** a imagem traz a CVE-2026-124747 (HIGH, `wget` do BusyBox), sem correção na versão mais recente da imagem. É usada só no ambiente local, sem root, e o `wget` não é executado. Rever até o I7.
 - **Limite em memória:** reiniciar a API zera as contagens.
 - **Bloqueio de e-mail inexistente** vai para o log, sem auditoria, pois não há organização a que associar.
 - **Credencial do dono do banco** fica no ambiente da API, para o Flyway. Em produção, as migrations devem rodar à parte.

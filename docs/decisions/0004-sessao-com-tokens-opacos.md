@@ -18,4 +18,6 @@
 
 **Revisão em 2026-12-22, durante o I1.** A versão aprovada revogava a família em qualquer reuso. O E2E com duas abas mostrou a sessão encerrada quando a página é recarregada durante a renovação: o servidor troca o token, o navegador descarta a resposta e reapresenta o antigo (155 ms depois, na ocorrência registrada). A tolerância de 10 segundos (`cloudpath.sessao.tolerancia-reuso`) evita isso. Custo: um token copiado pode ser usado sem detecção nesse intervalo.
 
-**Consequências. Uma consulta indexada por requisição. O frontend renova uma vez por vez, inclusive entre abas, para não ser confundido com reuso.
+**Revisão em 2026-12-23, durante o I2.** Uma renovação recusada não apaga mais os cookies. O E2E mostrou a resposta 401 de uma renovação sem sessão chegando junto com a de um login e removendo os cookies recém-criados. O token recusado já não vale no servidor; mantê-lo no navegador não concede acesso.
+
+**Consequências.** Uma consulta indexada por requisição. O frontend renova uma vez por vez, inclusive entre abas, para não ser confundido com reuso.

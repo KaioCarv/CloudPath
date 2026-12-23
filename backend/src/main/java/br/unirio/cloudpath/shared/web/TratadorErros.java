@@ -4,6 +4,7 @@ import br.unirio.cloudpath.shared.web.Problemas.CampoInvalido;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +27,14 @@ class TratadorErros extends ResponseEntityExceptionHandler {
         if (e instanceof MuitasTentativasException excesso) {
             cabecalhos.set(HttpHeaders.RETRY_AFTER, Long.toString(excesso.segundosDeEspera()));
         }
-        return resposta(e.codigo(), List.of(), cabecalhos, e.codigo().status());
+        List<CampoInvalido> campos = e instanceof DadosInvalidosException d ? List.of(d.campo()) : List.of();
+        return resposta(e.codigo(), campos, cabecalhos, e.codigo().status());
+    }
+
+    /** Duas gravações simultâneas do mesmo registro (@Version). */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<Object> concorrente(OptimisticLockingFailureException e) {
+        return resposta(CodigoErro.CONFLITO_DE_VERSAO, List.of(), new HttpHeaders(), CodigoErro.CONFLITO_DE_VERSAO.status());
     }
 
     @ExceptionHandler(AccessDeniedException.class)

@@ -4,7 +4,11 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
 import { useSessao, type Perfil } from '../features/identity/api';
 import { ContaPage } from '../features/identity/ContaPage';
+import { DefinirSenhaPage } from '../features/identity/DefinirSenhaPage';
+import { EditarUsuarioPage } from '../features/identity/EditarUsuarioPage';
 import { LoginPage } from '../features/identity/LoginPage';
+import { NovoUsuarioPage } from '../features/identity/NovoUsuarioPage';
+import { RecuperarSenhaPage } from '../features/identity/RecuperarSenhaPage';
 import { UsuarioPage } from '../features/identity/UsuarioPage';
 import { UsuariosPage } from '../features/identity/UsuariosPage';
 import { AppShell } from './AppShell';
@@ -83,6 +87,8 @@ function FalhaInesperada() {
 
 export const rotas: RouteObject[] = [
   { path: '/entrar', element: <LoginPage />, errorElement: <FalhaInesperada /> },
+  { path: '/recuperar-senha', element: <RecuperarSenhaPage />, errorElement: <FalhaInesperada /> },
+  { path: '/definir-senha', element: <DefinirSenhaPage />, errorElement: <FalhaInesperada /> },
   {
     path: '/',
     element: <AreaAutenticada />,
@@ -95,7 +101,9 @@ export const rotas: RouteObject[] = [
         element: <RequerPerfil perfil="ADMINISTRADOR" />,
         children: [
           { index: true, element: <UsuariosPage /> },
+          { path: 'novo', element: <NovoUsuarioPage /> },
           { path: ':id', element: <UsuarioPage /> },
+          { path: ':id/editar', element: <EditarUsuarioPage /> },
         ],
       },
       { path: '*', element: <NaoEncontrada /> },

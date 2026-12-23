@@ -53,16 +53,18 @@ O tema padrão do Tailwind foi desligado. Só existem as cores abaixo.
 
 | Componente | Estado | Regra |
 |---|---|---|
-| `Button` | Pronto | Um `primario` por contexto. `carregando` bloqueia novo envio e mantém o rótulo |
-| `Input`, `FormField` | Pronto | Rótulo visível. Erro ligado por `aria-describedby`. Placeholder não substitui rótulo |
-| `Alert` | Pronto | Falha usa `role="alert"`; demais, `role="status"` |
+| `Button` | Pronto | Um `primario` por contexto. `perigo` para ação destrutiva. `carregando` bloqueia novo envio e mantém o rótulo |
+| `Input`, `FormField` | Pronto | Rótulo visível. `dica` para exigência conhecida antes do envio. Erro ligado por `aria-describedby`. Placeholder não substitui rótulo |
+| `Alert` | Pronto | Tons erro, alerta, sucesso e informação, cada um com ícone. Falha usa `role="alert"`; demais, `role="status"` |
+| `CheckboxGroup` | Pronto | `fieldset` com legenda; cada opção pode ter dica |
+| `ConfirmDialog` | Pronto | Para ação que afeta outra pessoa ou é difícil de desfazer. Foco inicial em "Cancelar"; recusa do servidor aparece no diálogo |
 | `Badge` | Pronto | Texto obrigatório |
 | `Skeleton` | Pronto | Acompanha texto "Carregando" para leitor de tela |
 | `EmptyState`, `ErrorState` | Pronto | Diz o que houve e o próximo passo. Erro mostra o código de correlação |
-| `PageHeader` | Pronto | Único `h1` e título da aba |
+| `PageHeader` | Pronto | Único `h1` e título da aba. Ações da página em `acoes` |
 | `DataTable`, `Pagination` | Pronto | Legenda, cabeçalhos de coluna, rolagem horizontal focável. Página fica na URL |
 | `AppShell`, `Logo` | Pronto | Navegação só com o que o perfil acessa e já existe |
-| `Dialog`, `ConfirmDialog`, `Select`, `Textarea`, `RadioGroup`, `Toast`, `FilterBar`, `Timeline` | Previsto | Criar no incremento que os usar |
+| `Dialog`, `Select`, `Textarea`, `RadioGroup`, `Toast`, `FilterBar`, `Timeline` | Previsto | Criar no incremento que os usar |
 | `DecisionPath`, `QuestionCard`, `EvidenceBlock`, `StrategyBadge`, `ApprovalStatus` | Previsto (I5, I6) | Componentes de domínio, fora de `components/ui` |
 
 O menu em telas menores usa o elemento nativo `<dialog>`, que prende e devolve o foco. O Radix, previsto no plano, injeta estilos em linha e exigiria afrouxar a CSP; será reavaliado quando houver componente que o justifique.
@@ -79,7 +81,7 @@ O menu em telas menores usa o elemento nativo `<dialog>`, que prende e devolve o
 
 - Dizer o que aconteceu e o que fazer. Ex.: "Muitas tentativas. Tente novamente em 15 minutos."
 - Não culpar a pessoa nem expor detalhe técnico.
-- Login não revela se a conta existe.
+- Login e recuperação de senha não revelam se a conta existe.
 - Botão usa verbo: "Entrar", "Tentar novamente".
 
 ## Verificação

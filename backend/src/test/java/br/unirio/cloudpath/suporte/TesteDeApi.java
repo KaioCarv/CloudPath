@@ -3,12 +3,14 @@ package br.unirio.cloudpath.suporte;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import jakarta.servlet.http.Cookie;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
@@ -21,6 +23,7 @@ public abstract class TesteDeApi {
 
     static {
         Banco.iniciar();
+        CaixaDeEmail.iniciar();
     }
 
     @Autowired
@@ -55,6 +58,19 @@ public abstract class TesteDeApi {
         var resposta = tentarLogin(pessoa.email(), Banco.SENHA, origemUnica());
         assertThat(resposta.getStatus()).isEqualTo(204);
         return sessao(resposta);
+    }
+
+    protected MockHttpServletResponse enviar(HttpMethod metodo, String rota, String corpo, Cookie... cookies)
+            throws Exception {
+        var req = comCsrf(request(metodo, rota)).contentType(MediaType.APPLICATION_JSON).content(corpo);
+        if (cookies.length > 0) {
+            req.cookie(cookies);
+        }
+        return mvc.perform(req).andReturn().getResponse();
+    }
+
+    protected static String semCorrelacao(MockHttpServletResponse r) throws Exception {
+        return r.getStatus() + r.getContentAsString().replaceAll("\"correlacaoId\":\"[^\"]+\"", "");
     }
 
     protected static Sessao sessao(MockHttpServletResponse resposta) {

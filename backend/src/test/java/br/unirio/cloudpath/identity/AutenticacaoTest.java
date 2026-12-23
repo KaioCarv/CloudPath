@@ -163,6 +163,17 @@ class AutenticacaoTest extends TesteDeApi {
         assertThat(statusAtual(s.acesso())).isEqualTo(401);
     }
 
+    /** A resposta pode chegar depois da de um login feito em paralelo e apagaria a sessão nova. */
+    @Test
+    void renovacaoRecusadaNaoAlteraCookies() throws Exception {
+        var semCookie = mvc.perform(comCsrf(post("/api/auth/refresh"))).andReturn().getResponse();
+        var comTokenInvalido = renovar(new Cookie("cp_renovacao", "inventado"));
+        for (var r : List.of(semCookie, comTokenInvalido)) {
+            assertThat(r.getStatus()).isEqualTo(401);
+            assertThat(r.getHeaders("Set-Cookie")).noneMatch(c -> c.startsWith("cp_"));
+        }
+    }
+
     @Test
     void tiposDeTokenNaoSaoIntercambiaveis() throws Exception {
         var s = entrar(pessoa);
@@ -205,6 +216,31 @@ class AutenticacaoTest extends TesteDeApi {
     }
 
     @Test
+    void loginComSenhaTrocadaDuranteAConferenciaERecusado() throws Exception {
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var login = comoApp(pessoa.organizacaoId(), c -> {
+                atualizar(c, "update usuario set senha_hash = 'outra' where id = ?", pessoa.id());
+                var futuro = executor.submit(() -> tentarLogin(pessoa.email(), Banco.SENHA, origemUnica()));
+                esperarBloqueio(c);
+                return futuro;
+            });
+            assertThat(login.get().getStatus()).isEqualTo(401);
+        }
+        assertThat(Banco.consultarComoApp(pessoa.organizacaoId(), "select count(*) from sessao")).containsExactly("0");
+    }
+
+    /** O login já conferiu a senha antiga e aguarda a linha do usuário. */
+    private static void esperarBloqueio(java.sql.Connection c) throws java.sql.SQLException {
+        for (int i = 0; i < 200; i++) {
+            if (!textos(c, "select 1 from pg_locks where not granted").isEmpty()) {
+                return;
+            }
+            textos(c, "select pg_sleep(0.05)");
+        }
+        throw new AssertionError("O login não aguardou a alteração da senha");
+    }
+
+    @Test
     void escritaSemCsrfERejeitada() throws Exception {
         var s = entrar(pessoa);
         for (String rota : List.of("login", "refresh", "logout")) {
@@ -227,9 +263,5 @@ class AutenticacaoTest extends TesteDeApi {
 
     private static void definir(Pessoa p, String sql, Object... parametros) throws Exception {
         comoDono(p.organizacaoId(), c -> atualizar(c, sql, parametros));
-    }
-
-    private static String semCorrelacao(MockHttpServletResponse r) throws Exception {
-        return r.getContentAsString().replaceAll("\"correlacaoId\":\"[^\"]+\"", "");
     }
 }

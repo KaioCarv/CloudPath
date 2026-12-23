@@ -17,6 +17,29 @@ spring:
     properties:
       hibernate.jdbc.time_zone: UTC
       hibernate.default_batch_fetch_size: 100
+  mail:
+    host: ${CLOUDPATH_SMTP_HOST}
+    port: ${CLOUDPATH_SMTP_PORTA:587}
+    username: ${CLOUDPATH_SMTP_USUARIO:}
+    password: ${CLOUDPATH_SMTP_SENHA:}
+    properties:
+      mail.smtp:
+        connectiontimeout: 5000
+        timeout: 5000
+        writetimeout: 5000
+        starttls.enable: true
+        # Desligar só para servidor local de desenvolvimento.
+        starttls.required: ${CLOUDPATH_SMTP_EXIGIR_TLS:true}
+        ssl.checkserveridentity: true
+  task:
+    execution:
+      pool:
+        core-size: 2
+        max-size: 4
+        queue-capacity: 200
+      shutdown:
+        await-termination: true
+        await-termination-period: 15s
   web:
     locale: pt_BR
     locale-resolver: fixed
@@ -33,6 +56,10 @@ server:
   shutdown: graceful
 
 management:
+  health:
+    # Falha do servidor de e-mail não torna a API indisponível.
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -57,6 +84,16 @@ cloudpath:
     tentativas-por-conta-e-origem: 5
     tentativas-por-conta: 20
     tentativas-por-origem: 50
+  senha:
+    validade-convite: 24h
+    validade-redefinicao: 30m
+    janela: 15m
+    solicitacoes-por-conta: 3
+    solicitacoes-por-origem: 20
+  email:
+    remetente: ${CLOUDPATH_EMAIL_REMETENTE}
+    # Endereço público da interface, usado nos links. Nunca derivado da requisição.
+    url-publica: ${CLOUDPATH_URL_PUBLICA}
 
 logging:
   pattern:

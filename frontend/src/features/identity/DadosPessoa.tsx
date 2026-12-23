@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Badge } from '../../components/ui/Badge';
-import { NOME_PERFIL, type Perfil } from './api';
+import { NOME_PERFIL, type Perfil, type Usuario } from './api';
 
 export function ListaPerfis({ perfis }: { perfis: Perfil[] }) {
   if (perfis.length === 0) return <span className="text-texto-secundario">Nenhum perfil</span>;
@@ -15,8 +15,14 @@ export function ListaPerfis({ perfis }: { perfis: Perfil[] }) {
   );
 }
 
-export function SituacaoUsuario({ ativo }: { ativo: boolean }) {
-  return <Badge tom={ativo ? 'sucesso' : 'alerta'}>{ativo ? 'Ativo' : 'Desativado'}</Badge>;
+export function SituacaoUsuario({
+  usuario,
+}: {
+  usuario: Pick<Usuario, 'ativo' | 'senhaDefinida'>;
+}) {
+  if (!usuario.ativo) return <Badge tom="alerta">Desativado</Badge>;
+  if (!usuario.senhaDefinida) return <Badge>Convite pendente</Badge>;
+  return <Badge tom="sucesso">Ativo</Badge>;
 }
 
 export function DadosPessoa({ dados }: { dados: [rotulo: string, valor: ReactNode][] }) {

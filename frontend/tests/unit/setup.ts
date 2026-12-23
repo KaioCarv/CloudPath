@@ -8,4 +8,11 @@ afterEach(() => {
 });
 
 // O jsdom não implementa <dialog>. O comportamento real do menu é testado no Playwright.
-HTMLDialogElement.prototype.close ??= function () {};
+HTMLDialogElement.prototype.showModal ??= function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function () {
+  if (!this.open) return;
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};

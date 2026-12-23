@@ -1,17 +1,26 @@
 import clsx from 'clsx';
 import { useId, type ComponentProps } from 'react';
 
-type Props = ComponentProps<'input'> & { rotulo: string; erro?: string | undefined };
+type Props = ComponentProps<'input'> & {
+  rotulo: string;
+  dica?: string;
+  erro?: string | undefined;
+};
 
-export function FormField({ rotulo, erro, id, className, ...resto }: Props) {
+export function FormField({ rotulo, dica, erro, id, className, ...resto }: Props) {
   const gerado = useId();
   const campo = id ?? gerado;
-  const idErro = `${campo}-erro`;
+  const descricoes = [dica && `${campo}-dica`, erro && `${campo}-erro`].filter(Boolean).join(' ');
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={campo} className="font-medium">
         {rotulo}
       </label>
+      {dica && (
+        <p id={`${campo}-dica`} className="text-texto-secundario text-pequeno">
+          {dica}
+        </p>
+      )}
       <input
         id={campo}
         className={clsx(
@@ -20,11 +29,11 @@ export function FormField({ rotulo, erro, id, className, ...resto }: Props) {
           className,
         )}
         aria-invalid={erro ? true : undefined}
-        aria-describedby={erro ? idErro : undefined}
+        aria-describedby={descricoes || undefined}
         {...resto}
       />
       {erro && (
-        <p id={idErro} className="text-erro text-pequeno">
+        <p id={`${campo}-erro`} className="text-erro text-pequeno">
           {erro}
         </p>
       )}

@@ -75,14 +75,19 @@ public class AutenticacaoService {
             throw new ApiException(CodigoErro.CREDENCIAIS_INVALIDAS);
         }
 
-        tentativa.sucesso();
         var c = credencial.get();
-        return naOrganizacao(c.organizacaoId(), () -> {
+        var tokens = naOrganizacao(c.organizacaoId(), () -> {
+            // A senha pode ter mudado enquanto o hash era calculado.
+            if (!sessoes.bloquearComSenha(c.usuarioId(), hash)) {
+                throw new ApiException(CodigoErro.CREDENCIAIS_INVALIDAS);
+            }
             Instant agora = relogio.instant();
             UUID familia = UUID.randomUUID();
             auditoria.registrar(AcaoAuditada.LOGIN_REALIZADO, c.usuarioId(), "SESSAO", familia);
             return emitir(c.organizacaoId(), c.usuarioId(), familia, agora, agora.plus(config.duracaoFamilia()));
         });
+        tentativa.sucesso();
+        return tokens;
     }
 
     public Optional<UsuarioAutenticado> autenticar(TokenOpaco acesso) {
@@ -102,6 +107,9 @@ public class AutenticacaoService {
         Sessao s = encontrada.get();
         UsuarioAutenticado u = s.usuario();
         return naOrganizacao(u.organizacaoId(), () -> {
+            if (!sessoes.bloquearHabilitado(u.id())) {
+                return Optional.empty();
+            }
             if (!sessoes.consumir(s.id(), agora) && !reusoToleravel(s, agora)) {
                 return Optional.empty();
             }

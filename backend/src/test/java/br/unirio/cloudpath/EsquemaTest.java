@@ -68,11 +68,13 @@ class EsquemaTest extends TesteDeApi {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"organizacao", "usuario", "usuario_perfil", "sessao", "auditoria"})
+    @ValueSource(strings = {"organizacao", "usuario", "usuario_perfil", "sessao", "token_redefinicao", "auditoria"})
     void T10_semContextoOuComContextoAlheioNaoHaLinhas(String tabela) throws Exception {
         UUID orgA = Banco.organizacao();
         UUID orgB = Banco.organizacao();
-        entrar(Banco.pessoa(orgA, Perfil.ANALISTA));
+        var pessoaA = Banco.pessoa(orgA, Perfil.ANALISTA);
+        entrar(pessoaA);
+        inserirToken(orgA, pessoaA.id());
         String coluna = tabela.equals("organizacao") ? "id" : "organizacao_id";
         String total = "select count(*) from " + tabela;
         String deA = total + " where " + coluna + " = ?";
@@ -153,14 +155,60 @@ class EsquemaTest extends TesteDeApi {
     @ParameterizedTest
     @ValueSource(strings = {
         "update organizacao set nome = 'X'", "insert into organizacao (id, nome) values (gen_random_uuid(), 'X')",
-        "update sessao set expira_em = now()", "delete from sessao", "set role cloudpath_auth"})
+        "update sessao set expira_em = now()", "delete from sessao", "set role cloudpath_auth",
+        "update usuario set organizacao_id = gen_random_uuid()", "delete from usuario",
+        "insert into usuario (id, organizacao_id, nome, email, senha_hash) values (gen_random_uuid(), organizacao_atual(), 'X', 'x@x', 'x')",
+        "update token_redefinicao set expira_em = now()", "delete from token_redefinicao"})
     void aplicacaoTemPrivilegiosMinimos(String comando) throws SQLException {
         UUID org = Banco.organizacao();
         assertarNegado(() -> comoApp(org, c -> atualizar(c, comando)));
     }
 
-    private static void assertarNegado(Callable<?> acao) {
+    @Test
+    void RF23_umLinkVigentePorPessoa() throws SQLException {
+        UUID org = Banco.organizacao();
+        var pessoa = Banco.pessoa(org, Perfil.ANALISTA);
+        inserirToken(org, pessoa.id());
+        assertarErro("23505", () -> inserirToken(org, pessoa.id()));
+        comoApp(org, c -> atualizar(c, "update token_redefinicao set invalidado_em = now()"));
+        inserirToken(org, pessoa.id());
+    }
+
+    @Test
+    void chaveCompostaImpedeTokenParaUsuarioDeOutraOrganizacao() throws SQLException {
+        UUID org = Banco.organizacao();
+        var alheia = Banco.pessoa(Banco.organizacao(), Perfil.ANALISTA);
+        assertarErro("23503", () -> inserirToken(org, alheia.id()));
+    }
+
+    @Test
+    void T10_escritaDeUsuarioNaoAlcancaOutraOrganizacao() throws SQLException {
+        UUID org = Banco.organizacao();
+        var alheia = Banco.pessoa(Banco.organizacao(), Perfil.ANALISTA);
+        int alterados = comoApp(org, c -> atualizar(c, "update usuario set ativo = false where id = ?", alheia.id()));
+        int apagados = comoApp(org, c -> atualizar(c, "delete from usuario_perfil where usuario_id = ?", alheia.id()));
+        assertThat(alterados + apagados).isZero();
+        assertarNegado(() -> comoApp(org, c -> atualizar(c,
+                "insert into usuario (id, organizacao_id, nome, email) values (gen_random_uuid(), ?, 'X', 'x@x')",
+                alheia.organizacaoId())));
+        assertarErro("23503", () -> comoApp(org, c -> atualizar(c,
+                "insert into usuario_perfil (usuario_id, perfil) values (?, 'ADMINISTRADOR')", alheia.id())));
+    }
+
+    private static int inserirToken(UUID org, UUID usuario) throws SQLException {
+        return comoApp(org, c -> atualizar(c, """
+                insert into token_redefinicao
+                    (id, organizacao_id, usuario_id, finalidade, token_hash, criado_em, expira_em)
+                values (gen_random_uuid(), ?, ?, 'CONVITE', sha256(?::text::bytea), now(), now() + interval '1 hour')
+                """, org, usuario, UUID.randomUUID().toString()));
+    }
+
+    private static void assertarErro(String estado, Callable<?> acao) {
         assertThatThrownBy(acao::call).isInstanceOfSatisfying(SQLException.class,
-                e -> assertThat(e.getSQLState()).isEqualTo(SEM_PERMISSAO));
+                e -> assertThat(e.getSQLState()).isEqualTo(estado));
+    }
+
+    private static void assertarNegado(Callable<?> acao) {
+        assertarErro(SEM_PERMISSAO, acao);
     }
 }
