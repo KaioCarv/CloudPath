@@ -14,7 +14,7 @@
 | TypeScript 6.0.3 | `typescript-eslint` 8.77 exige versão inferior a 6.1 |
 | ESLint 9 | `eslint-plugin-jsx-a11y` 6.10 não declara suporte ao 10 |
 | jsdom 29.1.1 | A partir da 30, exige Node 24.15; o ambiente tem 24.11 |
-| nginx 1.30.7 | Corrige vulnerabilidades críticas da 1.30.6 |
+| nginx 1.30.9 | Linha estável, com as correções de segurança publicadas até 2026-12-09 |
 | Node 24 | Atende às exigências de Vite, Vitest e React Router |
 
 Os números 0006 (escopo dos modelos) e 0007 (pré-requisitos de aprovação) estão reservados às decisões D1 e D3.

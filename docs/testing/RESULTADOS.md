@@ -34,8 +34,22 @@ Executada antes da revisão da regra de reuso.
 
 ### Não verificado
 
-- GitHub Actions, CodeQL e Dependabot: exigem repositório remoto. O workflow só teve a sintaxe validada.
 - Leitor de tela, Lighthouse e outros navegadores além do Chromium.
 - Contraste e teclado: cobertos por axe, pelo percurso automatizado e pela inspeção das capturas; sem auditoria manual completa.
 - Diferença de tempo entre conta existente e inexistente no login.
 - ASVS, ZAP, carga e restauração de backup: I7.
+
+## Atualização do nginx para 1.30.9, 2026-12-22
+
+Stack isolada, com volume novo e a imagem `nginx:1.30.9-alpine-slim`.
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Subida | `docker compose up --build -d --wait` | 3 serviços saudáveis; `nginx -v` informa 1.30.9 |
+| E2E e axe | `npm run e2e` | 18 testes, 0 falhas |
+| Imagem do frontend | Trivy 0.77.0, HIGH e CRITICAL | 0 |
+| Segredos no histórico | gitleaks 8.30.1, modo `git` | Nenhum encontrado |
+| Workflow | actionlint 1.7.12 | Sem erros |
+| `dependabot.yml` | Esquema `dependabot-2.0` do SchemaStore | Válido |
+
+O CI do GitHub, com CodeQL, passou no commit `efb5d44`, anterior a esta atualização. O Dependabot está ativo; seus bloqueios seguem o [ADR 0008](../decisions/0008-versoes-da-stack.md).

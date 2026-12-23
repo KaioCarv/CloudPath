@@ -1,3 +1,4 @@
+# Os bloqueios em "ignore" seguem o ADR 0008. Ao rever uma versão lá, remova o bloqueio aqui.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -10,12 +11,31 @@ updates:
     schedule: { interval: weekly }
     groups:
       menores: { update-types: [minor, patch] }
+    ignore:
+      # eslint-plugin-jsx-a11y 6.10 não aceita ESLint 10
+      - { dependency-name: eslint, update-types: ['version-update:semver-major'] }
+      - { dependency-name: '@eslint/js', update-types: ['version-update:semver-major'] }
+      # typescript-eslint 8.77 exige TypeScript inferior a 6.1
+      - { dependency-name: typescript, versions: ['>=6.1'] }
+      # jsdom 30+ exige Node 24.15; o ambiente tem 24.11
+      - { dependency-name: jsdom, versions: ['>=30'] }
+      # Acompanha o Node 24
+      - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
   - package-ecosystem: docker
     directories: [/backend, /frontend]
     schedule: { interval: weekly }
+    ignore:
+      # Java 21 e Node 24
+      - { dependency-name: eclipse-temurin, update-types: ['version-update:semver-major'] }
+      - { dependency-name: node, update-types: ['version-update:semver-major'] }
+      # Permanece na linha estável 1.30; a 1.31 é a de desenvolvimento
+      - { dependency-name: nginx, versions: ['>=1.31'] }
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # PostgreSQL 18; mudar de versão principal exige migrar os dados
+      - { dependency-name: postgres, update-types: ['version-update:semver-major'] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
