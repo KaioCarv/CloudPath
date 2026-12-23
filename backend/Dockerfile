@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk-alpine AS build
+FROM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /app
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
@@ -7,7 +7,7 @@ COPY src/main src/main
 RUN ./mvnw -B -q -Dmaven.test.skip=true package \
     && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination extraido
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 RUN apk upgrade --no-cache && addgroup -S cloudpath && adduser -S cloudpath -G cloudpath
 COPY --from=build /app/extraido/dependencies/ ./
