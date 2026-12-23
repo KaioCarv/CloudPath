@@ -1,0 +1,27 @@
+# Erros da API
+
+Formato `application/problem+json` (RFC 9457):
+
+```json
+{
+  "status": 400,
+  "title": "Dados inválidos",
+  "codigo": "DADOS_INVALIDOS",
+  "correlacaoId": "aeee9f65-7c0f-4113-a1a6-0824c8a99a47",
+  "camposInvalidos": [{ "campo": "email", "mensagem": "deve ser um endereço de e-mail bem formado" }]
+}
+```
+
+| Código | HTTP | Quando |
+|---|---|---|
+| `DADOS_INVALIDOS` | 400 | Validação de campos ou parâmetros. Traz `camposInvalidos` |
+| `REQUISICAO_INVALIDA` | 4xx | Corpo malformado, tipo incorreto, método ou mídia não aceitos |
+| `CREDENCIAIS_INVALIDAS` | 401 | Login recusado, por qualquer motivo |
+| `NAO_AUTENTICADO` | 401 | Sessão ausente, expirada ou revogada. O cliente pode tentar renovar |
+| `ACESSO_NEGADO` | 403 | Perfil sem permissão |
+| `CSRF_INVALIDO` | 403 | Cabeçalho `X-XSRF-TOKEN` ausente ou incorreto |
+| `NAO_ENCONTRADO` | 404 | Inexistente ou de outra organização |
+| `MUITAS_TENTATIVAS` | 429 | Limite de login. Traz `Retry-After`, em segundos |
+| `ERRO_INTERNO` | 500 | Falha não prevista. Informe o `correlacaoId` |
+
+Toda resposta traz `X-Correlacao-Id`.

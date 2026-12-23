@@ -1,0 +1,104 @@
+import { Link, Navigate, Outlet, useLocation, type RouteObject } from 'react-router';
+import { EmptyState, ErrorState } from '../components/ui/Estados';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Skeleton } from '../components/ui/Skeleton';
+import { useSessao, type Perfil } from '../features/identity/api';
+import { ContaPage } from '../features/identity/ContaPage';
+import { LoginPage } from '../features/identity/LoginPage';
+import { UsuarioPage } from '../features/identity/UsuarioPage';
+import { UsuariosPage } from '../features/identity/UsuariosPage';
+import { AppShell } from './AppShell';
+
+function AreaAutenticada() {
+  const sessao = useSessao();
+  const local = useLocation();
+  if (sessao.isPending) {
+    return (
+      <div className="mx-auto max-w-5xl p-8">
+        <Skeleton rotulo="Carregando sessão" />
+      </div>
+    );
+  }
+  if (sessao.isError) {
+    return (
+      <main className="mx-auto max-w-xl p-8">
+        <h1 className="sr-only">CloudPath indisponível</h1>
+        <ErrorState
+          titulo="Não foi possível verificar sua sessão"
+          erro={sessao.error}
+          aoTentarNovamente={() => void sessao.refetch()}
+        />
+      </main>
+    );
+  }
+  if (!sessao.data) {
+    return <Navigate to="/entrar" replace state={{ destino: local.pathname + local.search }} />;
+  }
+  return <AppShell sessao={sessao.data} />;
+}
+
+function Inicio() {
+  const admin = useSessao().data?.perfis.includes('ADMINISTRADOR');
+  return <Navigate to={admin ? '/usuarios' : '/conta'} replace />;
+}
+
+function RequerPerfil({ perfil }: { perfil: Perfil }) {
+  if (useSessao().data?.perfis.includes(perfil)) return <Outlet />;
+  return (
+    <>
+      <PageHeader titulo="Acesso não permitido" />
+      <EmptyState titulo="Seu perfil não permite acessar esta página">
+        Se precisar deste acesso, fale com quem administra a sua organização.
+      </EmptyState>
+    </>
+  );
+}
+
+function NaoEncontrada() {
+  return (
+    <>
+      <PageHeader titulo="Página não encontrada" />
+      <EmptyState titulo="O endereço não corresponde a nenhuma página">
+        <Link to="/" className="text-primaria-forte underline">
+          Ir para o início
+        </Link>
+      </EmptyState>
+    </>
+  );
+}
+
+function FalhaInesperada() {
+  return (
+    <main className="mx-auto max-w-xl p-8">
+      <title>Erro · CloudPath</title>
+      <h1 className="sr-only">Erro inesperado</h1>
+      <ErrorState
+        titulo="Esta página parou de funcionar"
+        erro={null}
+        aoTentarNovamente={() => window.location.reload()}
+      />
+    </main>
+  );
+}
+
+export const rotas: RouteObject[] = [
+  { path: '/entrar', element: <LoginPage />, errorElement: <FalhaInesperada /> },
+  {
+    path: '/',
+    element: <AreaAutenticada />,
+    errorElement: <FalhaInesperada />,
+    children: [
+      { index: true, element: <Inicio /> },
+      { path: 'conta', element: <ContaPage /> },
+      {
+        path: 'usuarios',
+        element: <RequerPerfil perfil="ADMINISTRADOR" />,
+        children: [
+          { index: true, element: <UsuariosPage /> },
+          { path: ':id', element: <UsuarioPage /> },
+        ],
+      },
+      { path: '*', element: <NaoEncontrada /> },
+    ],
+  },
+];

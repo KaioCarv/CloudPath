@@ -1,0 +1,83 @@
+spring:
+  application:
+    name: cloudpath
+  datasource:
+    url: ${CLOUDPATH_DB_URL}
+    username: cloudpath_app
+    password: ${CLOUDPATH_DB_APP_SENHA}
+    hikari:
+      maximum-pool-size: 15
+  flyway:
+    user: cloudpath_owner
+    password: ${CLOUDPATH_DB_OWNER_SENHA}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.default_batch_fetch_size: 100
+  web:
+    locale: pt_BR
+    locale-resolver: fixed
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  # O proxy à frente sobrescreve X-Forwarded-For com o endereço real do cliente.
+  forward-headers-strategy: native
+  error:
+    whitelabel:
+      enabled: false
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: false
+  default-produces-media-type: application/json
+
+cloudpath:
+  sessao:
+    duracao-acesso: 10m
+    duracao-familia: 7d
+    tolerancia-reuso: 10s
+  login:
+    janela: 15m
+    tentativas-por-conta-e-origem: 5
+    tentativas-por-conta: 20
+    tentativas-por-origem: 50
+
+logging:
+  pattern:
+    correlation: "[%X{correlacaoId:-}] "
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  api-docs:
+    enabled: true
+cloudpath:
+  semente:
+    senha: ${CLOUDPATH_SEED_SENHA:}
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+logging:
+  structured:
+    format:
+      console: ecs

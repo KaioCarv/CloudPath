@@ -1,0 +1,101 @@
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { z } from 'zod';
+import { requisitar, semSessao } from '../../lib/api';
+
+export const esquemaPerfil = z.enum(['ADMINISTRADOR', 'ANALISTA', 'GESTOR', 'PESQUISADOR']);
+export type Perfil = z.infer<typeof esquemaPerfil>;
+
+export const NOME_PERFIL: Record<Perfil, string> = {
+  ADMINISTRADOR: 'Administrador',
+  ANALISTA: 'Analista',
+  GESTOR: 'Gestor',
+  PESQUISADOR: 'Pesquisador',
+};
+
+const esquemaSessao = z.object({
+  id: z.uuid(),
+  nome: z.string(),
+  email: z.string(),
+  perfis: z.array(esquemaPerfil),
+  organizacao: z.object({ id: z.uuid(), nome: z.string() }),
+});
+export type Sessao = z.infer<typeof esquemaSessao>;
+
+const esquemaUsuario = z.object({
+  id: z.uuid(),
+  nome: z.string(),
+  email: z.string(),
+  perfis: z.array(esquemaPerfil),
+  ativo: z.boolean(),
+  criadoEm: z.iso.datetime(),
+  versao: z.number(),
+});
+export type Usuario = z.infer<typeof esquemaUsuario>;
+
+const esquemaPagina = z.object({
+  itens: z.array(esquemaUsuario),
+  pagina: z.number(),
+  tamanho: z.number(),
+  totalItens: z.number(),
+  totalPaginas: z.number(),
+});
+
+/** `null` significa sem sessão, o que não é um erro. */
+export const consultaSessao = queryOptions({
+  queryKey: ['sessao'],
+  queryFn: async (): Promise<Sessao | null> => {
+    try {
+      return await requisitar('GET', '/api/auth/me', { esquema: esquemaSessao });
+    } catch (erro) {
+      if (semSessao(erro)) return null;
+      throw erro;
+    }
+  },
+  staleTime: 60_000,
+});
+
+export const useSessao = () => useQuery(consultaSessao);
+
+export function useEntrar() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: async (dados: { email: string; senha: string }) => {
+      await requisitar('POST', '/api/auth/login', { corpo: dados });
+      return requisitar('GET', '/api/auth/me', { esquema: esquemaSessao });
+    },
+    onSuccess: (sessao) => cliente.setQueryData(consultaSessao.queryKey, sessao),
+  });
+}
+
+export function useSair() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: () => requisitar('POST', '/api/auth/logout'),
+    onSuccess: () => {
+      // Remove dados da organização antes de outra pessoa usar o navegador.
+      cliente.removeQueries({ predicate: (q) => q.queryKey[0] !== 'sessao' });
+      cliente.setQueryData(consultaSessao.queryKey, null);
+    },
+  });
+}
+
+export const useUsuarios = (pagina: number) =>
+  useQuery({
+    queryKey: ['usuarios', { pagina }],
+    queryFn: () =>
+      requisitar('GET', `/api/usuarios?page=${pagina}&size=20`, { esquema: esquemaPagina }),
+    placeholderData: keepPreviousData,
+  });
+
+export const useUsuario = (id: string) =>
+  useQuery({
+    queryKey: ['usuarios', id],
+    queryFn: () =>
+      requisitar('GET', `/api/usuarios/${encodeURIComponent(id)}`, { esquema: esquemaUsuario }),
+  });

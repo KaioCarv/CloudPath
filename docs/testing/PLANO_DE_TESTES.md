@@ -1,0 +1,29 @@
+# Plano de testes
+
+| Nível | Ferramenta | O que prova |
+|---|---|---|
+| Unitário | JUnit, ArchUnit; jqwik a partir do I4 | Regras puras e fronteiras |
+| Integração | Spring, Testcontainers, PostgreSQL 18 | API, permissões e garantias por SQL direto |
+| Componente | Vitest, Testing Library | Estados de tela e cliente da API |
+| E2E | Playwright, axe | Fluxos reais em 1280 px e 375 px |
+| Segurança | Trivy, gitleaks, CodeQL; ZAP no I7 | Dependências, segredos, código |
+| Carga | k6 no I7 | RNF04 |
+
+## Regras
+
+- Nome do teste cita o ID do PDF quando houver.
+- Rota nova entra em `AutorizacaoRotasTest`, ou o teste falha. Rota com `{id}` ganha o teste de acesso cruzado.
+- Tabela nova sem RLS faz `EsquemaTest` falhar.
+- Proteção crítica é validada por sabotagem: removida em cópia temporária, o teste precisa falhar.
+- Falha intermitente é investigada, não repetida até passar.
+
+## Scanners locais
+
+Na raiz, em shell POSIX. No Git Bash, defina antes `MSYS_NO_PATHCONV=1` e use caminho no formato `C:/...`.
+
+```sh
+docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 dir /repo --redact
+docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
+  image --scanners vuln --severity HIGH,CRITICAL cloudpath-backend
+```

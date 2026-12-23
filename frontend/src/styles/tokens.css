@@ -1,0 +1,66 @@
+@import '@fontsource-variable/inter/wght.css';
+@import 'tailwindcss';
+
+/* Única fonte de valores visuais. Uso descrito em docs/design-system/DESIGN_SYSTEM.md. */
+@theme {
+  --color-*: initial;
+  --color-primaria: #2563eb;
+  --color-primaria-forte: #1d4ed8;
+  --color-primaria-suave: #eff6ff;
+  --color-fundo: #f8fafc;
+  --color-superficie: #ffffff;
+  --color-texto: #0f172a;
+  --color-texto-secundario: #475569;
+  --color-divisoria: #e2e8f0;
+  --color-contorno: #64748b;
+  --color-sucesso: #166534;
+  --color-sucesso-suave: #f0fdf4;
+  --color-alerta: #92400e;
+  --color-alerta-suave: #fffbeb;
+  --color-erro: #b91c1c;
+  --color-erro-suave: #fef2f2;
+
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-pequeno: 0.8125rem;
+  --text-pequeno--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-secao: 1.0625rem;
+  --text-secao--line-height: 1.5rem;
+  --text-pagina: 1.5rem;
+  --text-pagina--line-height: 2rem;
+
+  --radius-*: initial;
+  --radius-controle: 6px;
+  --radius-painel: 10px;
+  --radius-pleno: 999px;
+
+  --shadow-*: initial;
+  --shadow-flutuante: 0 8px 24px rgb(15 23 42 / 0.14);
+}
+
+@layer base {
+  body {
+    @apply bg-fundo text-texto text-base font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primaria);
+    outline-offset: 2px;
+  }
+  main:focus-visible {
+    outline: none;
+  }
+  dialog::backdrop {
+    background: rgb(15 23 42 / 0.4);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

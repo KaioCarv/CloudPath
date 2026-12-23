@@ -1,0 +1,52 @@
+# Ambiente local com dados sintéticos. Não é configuração de produção.
+name: cloudpath
+
+services:
+  banco:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${CLOUDPATH_DB_ADMIN_SENHA:?Copie .env.example para .env}
+      CLOUDPATH_DB_NOME: cloudpath
+      CLOUDPATH_DB_OWNER_SENHA: ${CLOUDPATH_DB_OWNER_SENHA:?}
+      CLOUDPATH_DB_APP_SENHA: ${CLOUDPATH_DB_APP_SENHA:?}
+    volumes:
+      - dados:/var/lib/postgresql
+      - ./infra/postgres/01-papeis.sh:/docker-entrypoint-initdb.d/01-papeis.sh:ro
+    ports:
+      - 127.0.0.1:${CLOUDPATH_PORTA_BANCO:-5433}:5432
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U cloudpath_app -d cloudpath
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      CLOUDPATH_DB_URL: jdbc:postgresql://banco:5432/cloudpath
+      CLOUDPATH_DB_OWNER_SENHA: ${CLOUDPATH_DB_OWNER_SENHA:?}
+      CLOUDPATH_DB_APP_SENHA: ${CLOUDPATH_DB_APP_SENHA:?}
+      CLOUDPATH_SEED_SENHA: ${CLOUDPATH_SEED_SENHA:-}
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - 127.0.0.1:${CLOUDPATH_PORTA:-8080}:8080
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  dados:
