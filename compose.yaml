@@ -3,7 +3,7 @@ name: cloudpath
 
 services:
   banco:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_PASSWORD: ${CLOUDPATH_DB_ADMIN_SENHA:?Copie .env.example para .env}
       CLOUDPATH_DB_NOME: cloudpath
