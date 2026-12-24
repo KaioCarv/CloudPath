@@ -14,6 +14,7 @@ public enum CodigoErro {
     EMAIL_EM_USO(HttpStatus.CONFLICT, "Este e-mail já está em uso"),
     ULTIMO_ADMINISTRADOR(HttpStatus.CONFLICT, "A organização precisa manter ao menos um administrador ativo"),
     CONVITE_NAO_APLICAVEL(HttpStatus.CONFLICT, "O convite só pode ser enviado a usuário ativo e ainda sem senha"),
+    SISTEMA_EM_USO(HttpStatus.CONFLICT, "Outros sistemas dependem deste. Remova essas dependências antes de excluir"),
     LINK_INVALIDO(HttpStatus.BAD_REQUEST, "Link inválido, expirado ou já utilizado"),
     EMAIL_NAO_ENVIADO(HttpStatus.SERVICE_UNAVAILABLE, "Não foi possível enviar o e-mail. Tente novamente mais tarde"),
     MUITAS_TENTATIVAS(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde antes de tentar novamente"),

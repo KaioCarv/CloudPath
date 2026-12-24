@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { z } from 'zod';
 import { requisitar, semSessao } from '../../lib/api';
+import { esquemaPagina } from '../../lib/paginacao';
 
 export const esquemaPerfil = z.enum(['ADMINISTRADOR', 'ANALISTA', 'GESTOR', 'PESQUISADOR']);
 export type Perfil = z.infer<typeof esquemaPerfil>;
@@ -39,14 +40,6 @@ const esquemaUsuario = z.object({
 });
 export type Usuario = z.infer<typeof esquemaUsuario>;
 
-const esquemaPagina = z.object({
-  itens: z.array(esquemaUsuario),
-  pagina: z.number(),
-  tamanho: z.number(),
-  totalItens: z.number(),
-  totalPaginas: z.number(),
-});
-
 const esquemaCriado = z.object({ usuario: esquemaUsuario, conviteEnviado: z.boolean() });
 
 export type DadosUsuario = { nome: string; email: string; perfis: Perfil[] };
@@ -66,6 +59,10 @@ export const consultaSessao = queryOptions({
 });
 
 export const useSessao = () => useQuery(consultaSessao);
+
+/** Só decide o que exibir. Quem autoriza é o backend. */
+export const useTemPerfil = (...perfis: Perfil[]) =>
+  Boolean(useSessao().data?.perfis.some((p) => perfis.includes(p)));
 
 export function useEntrar() {
   const cliente = useQueryClient();
@@ -94,7 +91,9 @@ export const useUsuarios = (pagina: number) =>
   useQuery({
     queryKey: ['usuarios', { pagina }],
     queryFn: () =>
-      requisitar('GET', `/api/usuarios?page=${pagina}&size=20`, { esquema: esquemaPagina }),
+      requisitar('GET', `/api/usuarios?page=${pagina}&size=20`, {
+        esquema: esquemaPagina(esquemaUsuario),
+      }),
     placeholderData: keepPreviousData,
   });
 

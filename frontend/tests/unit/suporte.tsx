@@ -31,8 +31,14 @@ export const json = (dados: unknown, status = 200) =>
 
 export const vazio = () => new Response(null, { status: 204 });
 
-export const problema = (status: number, codigo: string, title = codigo, extra: HeadersInit = {}) =>
-  new Response(JSON.stringify({ codigo, title, correlacaoId: 'correlacao-1' }), {
+export const problema = (
+  status: number,
+  codigo: string,
+  title = codigo,
+  extra: HeadersInit = {},
+  detalhes: object = {},
+) =>
+  new Response(JSON.stringify({ codigo, title, correlacaoId: 'correlacao-1', ...detalhes }), {
     status,
     headers: extra,
   });

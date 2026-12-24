@@ -1,6 +1,6 @@
 # Arquitetura
 
-Estado: incremento 2. Decisões em [docs/decisions](../decisions/).
+Estado: incremento 3. Decisões em [docs/decisions](../decisions/).
 
 ## Contêineres
 
@@ -21,10 +21,12 @@ SPA e API compartilham a origem. Por isso não há CORS habilitado, e os cookies
 flowchart TD
   identity[identity<br/>sessão, usuários, segurança web] --> audit[audit<br/>trilha de inserção]
   identity --> shared
+  inventory[inventory<br/>sistemas, tecnologias, dependências] --> audit
+  inventory --> shared
   audit --> shared[shared<br/>erros, correlação, organização, paginação]
 ```
 
-`ArquiteturaTest` verifica: `shared` não conhece módulos; `domain` não depende de Spring; `web` não acessa persistência; não há ciclos.
+`ArquiteturaTest` verifica: `shared` não conhece módulos; `inventory` não conhece `identity`; `domain` não depende de Spring; `web` não acessa persistência; não há ciclos.
 
 ## Sessão
 
@@ -74,6 +76,12 @@ sequenceDiagram
 ```
 
 Login e renovação bloqueiam a linha do usuário ao criar a sessão. Assim, uma troca de senha ou desativação simultânea nunca deixa sessão para trás.
+
+## Inventário
+
+- **Situação:** `sistema_situacao` é uma visão. Hoje devolve sempre `SEM_AVALIACAO`; as migrations das avaliações (I5) e da revisão (I6) a redefinem com a avaliação criada por último, segundo a [D5](../PLANO.md#9-decisões-da-dupla). Assim, `inventory` não depende de `assessment`, e o valor nunca fica desatualizado.
+- **Exclusão:** é lógica e bloqueia a linha do sistema. Criar vínculo bloqueia origem e destino em modo compartilhado. As duas operações se excluem, e nenhuma dependência aponta para sistema excluído. A recusa lista os dependentes. As dependências de que o excluído é a origem continuam gravadas e deixam de ser exibidas.
+- **Itens:** tecnologia e dependência só são alcançadas pela rota do próprio sistema. A auditoria registra o sistema, pois o item pode ser apagado.
 
 ## Requisição autenticada
 

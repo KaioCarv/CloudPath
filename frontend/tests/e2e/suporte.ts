@@ -15,13 +15,15 @@ export const SENHA = lerSenha();
 
 /** IDs fixos da semente de desenvolvimento. */
 export const ID_ANALISTA_BOREAL = '00000002-0000-4000-8000-000000000002';
+export const ID_CADASTRO_AURORA = '00000001-0000-4000-8000-000000000101';
 
 export async function entrar(page: Page, email: string, senha = SENHA) {
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+  // Logins simultâneos logo após a subida da API levaram até 4,6 s; depois, menos de 1 s.
+  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible({ timeout: 15_000 });
 }
 
 export async function verificarAcessibilidade(page: Page) {

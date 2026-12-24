@@ -24,6 +24,10 @@ public final class ContextoOrganizacao {
                 : Optional.empty();
     }
 
+    public static UUID obrigatoria() {
+        return atual().orElseThrow(() -> new IllegalStateException("Sem organização"));
+    }
+
     /** Para operações anteriores à autenticação. A transação deve começar dentro da ação. */
     public static <T> T executarComo(UUID organizacaoId, Supplier<T> acao) {
         UUID anterior = EXPLICITA.get();

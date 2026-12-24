@@ -20,6 +20,7 @@ import java.util.stream.IntStream;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -68,13 +69,17 @@ class EsquemaTest extends TesteDeApi {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"organizacao", "usuario", "usuario_perfil", "sessao", "token_redefinicao", "auditoria"})
+    @ValueSource(strings = {"organizacao", "usuario", "usuario_perfil", "sessao", "token_redefinicao", "auditoria",
+        "sistema", "tecnologia_sistema", "dependencia"})
     void T10_semContextoOuComContextoAlheioNaoHaLinhas(String tabela) throws Exception {
         UUID orgA = Banco.organizacao();
         UUID orgB = Banco.organizacao();
         var pessoaA = Banco.pessoa(orgA, Perfil.ANALISTA);
         entrar(pessoaA);
         inserirToken(orgA, pessoaA.id());
+        UUID sistemaA = Banco.sistema(orgA, "Sistema");
+        Banco.tecnologia(orgA, sistemaA);
+        Banco.dependencia(orgA, sistemaA, null);
         String coluna = tabela.equals("organizacao") ? "id" : "organizacao_id";
         String total = "select count(*) from " + tabela;
         String deA = total + " where " + coluna + " = ?";
@@ -158,7 +163,10 @@ class EsquemaTest extends TesteDeApi {
         "update sessao set expira_em = now()", "delete from sessao", "set role cloudpath_auth",
         "update usuario set organizacao_id = gen_random_uuid()", "delete from usuario",
         "insert into usuario (id, organizacao_id, nome, email, senha_hash) values (gen_random_uuid(), organizacao_atual(), 'X', 'x@x', 'x')",
-        "update token_redefinicao set expira_em = now()", "delete from token_redefinicao"})
+        "update token_redefinicao set expira_em = now()", "delete from token_redefinicao",
+        "delete from sistema", "update sistema set organizacao_id = gen_random_uuid()",
+        "update tecnologia_sistema set sistema_id = gen_random_uuid()",
+        "update dependencia set origem_id = gen_random_uuid()"})
     void aplicacaoTemPrivilegiosMinimos(String comando) throws SQLException {
         UUID org = Banco.organizacao();
         assertarNegado(() -> comoApp(org, c -> atualizar(c, comando)));
@@ -193,6 +201,84 @@ class EsquemaTest extends TesteDeApi {
                 alheia.organizacaoId())));
         assertarErro("23503", () -> comoApp(org, c -> atualizar(c,
                 "insert into usuario_perfil (usuario_id, perfil) values (?, 'ADMINISTRADOR')", alheia.id())));
+    }
+
+    @Test
+    void visoesRespeitamOIsolamentoDeQuemConsulta() throws SQLException {
+        var inseguras = comoDono(null, c -> textos(c, """
+                select v.relname from pg_class v join pg_namespace n on n.oid = v.relnamespace
+                 where n.nspname = 'public' and (v.relkind = 'm' or (v.relkind = 'v'
+                   and coalesce(array_to_string(v.reloptions, ','), '') not like '%security_invoker=true%'))
+                """));
+        assertThat(inseguras).isEmpty();
+        UUID org = Banco.organizacao();
+        Banco.sistema(org, "Sistema");
+        String total = "select count(*) from sistema_situacao";
+        assertThat(Banco.consultarComoApp(org, total)).containsExactly("1");
+        assertThat(Banco.consultarComoApp(null, total)).containsExactly("0");
+        assertThat(Banco.consultarComoApp(Banco.organizacao(), total)).containsExactly("0");
+    }
+
+    @Test
+    void T15_chaveCompostaImpedeVinculoComSistemaDeOutraOrganizacao() throws SQLException {
+        UUID org = Banco.organizacao();
+        UUID proprio = Banco.sistema(org, "Próprio");
+        UUID alheio = Banco.sistema(Banco.organizacao(), "Alheio");
+        assertarErro("23503", () -> Banco.dependencia(org, proprio, alheio));
+        assertarErro("23503", () -> Banco.dependencia(org, alheio, null));
+        assertarErro("23503", () -> Banco.tecnologia(org, alheio));
+        UUID dependencia = Banco.dependencia(org, proprio, null);
+        assertarErro("23503", () -> comoApp(org, c -> atualizar(c,
+                "update dependencia set destino_id = ?, nome_externo = null where id = ?", alheio, dependencia)));
+    }
+
+    @Test
+    void RF04_dependenciaTemUmUnicoDestinoDiferenteDaOrigem() throws SQLException {
+        UUID org = Banco.organizacao();
+        UUID a = Banco.sistema(org, "A");
+        UUID b = Banco.sistema(org, "B");
+        assertarErro("23514", () -> Banco.dependencia(org, a, a));
+        UUID id = Banco.dependencia(org, a, b);
+        assertarErro("23514", () -> comoApp(org, c -> atualizar(c,
+                "update dependencia set nome_externo = 'X' where id = ?", id)));
+        assertarErro("23514", () -> comoApp(org, c -> atualizar(c,
+                "update dependencia set destino_id = null where id = ?", id)));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+        "23502 | update sistema set descricao = null", "23514 | update sistema set descricao = ' '",
+        "23514 | update sistema set ambiente = 'NUVEM'", "23514 | update sistema set criticidade = 'URGENTE'",
+        "23502 | update dependencia set descricao = null", "23514 | update dependencia set tipo = ' '",
+        "23514 | update dependencia set criticidade = 'URGENTE'", "22001 | update dependencia set tipo = repeat('x', 81)",
+        "23514 | update tecnologia_sistema set tipo = ' '", "23502 | update tecnologia_sistema set tipo = null",
+        "22001 | update tecnologia_sistema set tipo = repeat('x', 81)"})
+    void D13_bancoRecusaValorForaDoDefinido(String estado, String comando) throws SQLException {
+        UUID org = Banco.organizacao();
+        UUID sistema = Banco.sistema(org, "Sistema");
+        Banco.tecnologia(org, sistema);
+        Banco.dependencia(org, sistema, null);
+        assertarErro(estado, () -> comoApp(org, c -> atualizar(c, comando)));
+    }
+
+    @Test
+    void T10_escritaNoInventarioNaoAlcancaOutraOrganizacao() throws SQLException {
+        UUID dona = Banco.organizacao();
+        UUID sistema = Banco.sistema(dona, "Sistema");
+        Banco.tecnologia(dona, sistema);
+        Banco.dependencia(dona, sistema, null);
+        UUID outra = Banco.organizacao();
+        for (String comando : List.of("update sistema set nome = 'X'", "delete from tecnologia_sistema",
+                "update tecnologia_sistema set nome = 'X'", "delete from dependencia",
+                "update dependencia set criticidade = 'BAIXA'")) {
+            int alterados = comoApp(outra, c -> atualizar(c, comando));
+            assertThat(alterados).as(comando).isZero();
+        }
+        assertarNegado(() -> comoApp(outra, c -> atualizar(c, """
+                insert into sistema
+                    (id, organizacao_id, nome, descricao, ambiente, criticidade, criado_em, atualizado_em)
+                values (gen_random_uuid(), ?, 'X', 'X', 'PRODUCAO', 'BAIXA', now(), now())
+                """, dona)));
     }
 
     private static int inserirToken(UUID org, UUID usuario) throws SQLException {

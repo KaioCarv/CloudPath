@@ -21,7 +21,8 @@ class ArquiteturaTest {
     @Test
     void compartilhadoNaoConheceModulosDeNegocio() {
         noClasses().that().resideInAPackage(RAIZ + ".shared..")
-                .should().dependOnClassesThat().resideInAnyPackage(RAIZ + ".identity..", RAIZ + ".audit..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        RAIZ + ".identity..", RAIZ + ".inventory..", RAIZ + ".audit..")
                 .check(CLASSES);
     }
 
@@ -42,8 +43,15 @@ class ArquiteturaTest {
 
     @Test
     void casosDeUsoNaoConhecemWeb() {
-        noClasses().that().resideInAPackage(RAIZ + ".identity.application..")
-                .should().dependOnClassesThat().resideInAPackage(RAIZ + ".identity.web..")
+        noClasses().that().resideInAPackage(RAIZ + ".*.application..")
+                .should().dependOnClassesThat().resideInAnyPackage(RAIZ + ".identity.web..", RAIZ + ".inventory.web..")
+                .check(CLASSES);
+    }
+
+    @Test
+    void inventarioNaoConheceIdentidade() {
+        noClasses().that().resideInAPackage(RAIZ + ".inventory..")
+                .should().dependOnClassesThat().resideInAPackage(RAIZ + ".identity..")
                 .check(CLASSES);
     }
 

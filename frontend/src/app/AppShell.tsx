@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { CircleUser, LogOut, Menu, Users, X, type LucideIcon } from 'lucide-react';
+import { CircleUser, LogOut, Menu, Server, Users, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { Logo } from '../components/Logo';
@@ -11,6 +11,12 @@ type Item = { rotulo: string; para: string; Icone: LucideIcon; perfis?: Perfil[]
 
 /** Só entram itens que já existem. O backend continua sendo a autoridade sobre o acesso. */
 const ITENS: Item[] = [
+  {
+    rotulo: 'Inventário',
+    para: '/sistemas',
+    Icone: Server,
+    perfis: ['ADMINISTRADOR', 'ANALISTA', 'GESTOR'],
+  },
   { rotulo: 'Usuários', para: '/usuarios', Icone: Users, perfis: ['ADMINISTRADOR'] },
   { rotulo: 'Minha conta', para: '/conta', Icone: CircleUser },
 ];

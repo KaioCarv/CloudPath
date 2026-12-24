@@ -45,6 +45,7 @@ test('RF23: convite, primeira senha, edição e desativação', async ({ page, b
   test.slow(); // Percorre dois navegadores e várias análises do axe.
   const email = novoEmail();
   await entrar(page, ADMIN);
+  await page.goto('/usuarios');
   await page.getByRole('link', { name: 'Novo usuário' }).click();
   await verificarAcessibilidade(page);
   await semRolagemHorizontal(page);
@@ -67,6 +68,7 @@ test('RF23: convite, primeira senha, edição e desativação', async ({ page, b
   await expect(pessoa.getByText('Senha definida. Entre com a nova senha.')).toBeVisible();
   await verificarAcessibilidade(pessoa);
   await entrar(pessoa, email, 'girafa azul no telhado');
+  await pessoa.goto('/conta');
   await expect(pessoa.getByRole('heading', { name: 'Minha conta' })).toBeVisible();
 
   await page.reload();
@@ -137,6 +139,7 @@ test('RF23: recuperar a senha encerra a sessão anterior, e o link só serve uma
 
 test('RF23: a organização não fica sem administrador', async ({ page }) => {
   await entrar(page, ADMIN);
+  await page.goto('/usuarios');
   await page.getByRole('link', { name: 'Pessoa administrador de exemplo' }).click();
   await page.getByRole('button', { name: 'Desativar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Desativar' }).click();

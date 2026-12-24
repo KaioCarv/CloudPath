@@ -28,7 +28,9 @@ class TratadorErros extends ResponseEntityExceptionHandler {
             cabecalhos.set(HttpHeaders.RETRY_AFTER, Long.toString(excesso.segundosDeEspera()));
         }
         List<CampoInvalido> campos = e instanceof DadosInvalidosException d ? List.of(d.campo()) : List.of();
-        return resposta(e.codigo(), campos, cabecalhos, e.codigo().status());
+        var problema = Problemas.criar(e.codigo(), campos);
+        e.detalhes().forEach(problema::setProperty);
+        return ResponseEntity.status(e.codigo().status()).headers(cabecalhos).body(problema);
     }
 
     /** Duas gravações simultâneas do mesmo registro (@Version). */

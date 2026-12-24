@@ -99,6 +99,290 @@
         }
       }
     },
+    "/api/sistemas" : {
+      "get" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Lista os sistemas da organização, em ordem de nome. O filtro por nome busca qualquer trecho, sem distinguir maiúsculas e acentos. A situação é a da avaliação mais recente",
+        "operationId" : "listar_1",
+        "parameters" : [ {
+          "name" : "nome",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "(?U)\\P{Cntrl}*"
+          }
+        }, {
+          "name" : "ambiente",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DESENVOLVIMENTO", "HOMOLOGACAO", "PRODUCAO" ]
+          }
+        }, {
+          "name" : "criticidade",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          }
+        }, {
+          "name" : "situacao",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SEM_AVALIACAO", "EM_RASCUNHO", "AGUARDANDO_REVISAO", "REVISADA" ]
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 100000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaRespostaSistemaResumo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Cadastra um sistema",
+        "operationId" : "criar_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NovoSistemaRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SistemaDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sistemas/{id}/tecnologias" : {
+      "get" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Lista as tecnologias do sistema, por tipo e nome",
+        "operationId" : "listar_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 100000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaRespostaTecnologiaResumo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Registra uma tecnologia do sistema",
+        "operationId" : "adicionar",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NovaTecnologiaRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TecnologiaResumo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sistemas/{id}/dependencias" : {
+      "get" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Lista as dependências do sistema, na ordem de cadastro. SAIDA: o que ele usa. ENTRADA: quais sistemas o usam",
+        "operationId" : "listar_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sentido",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "SAIDA",
+            "enum" : [ "SAIDA", "ENTRADA" ]
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 100000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaRespostaDependenciaResumo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Registra uma dependência. Exige destinoId ou nomeExterno, e não ambos. 404 se o destino não existir na organização",
+        "operationId" : "adicionar_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NovaDependenciaRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DependenciaResumo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/senha/solicitar" : {
       "post" : {
         "tags" : [ "Senha" ],
@@ -253,6 +537,259 @@
         }
       }
     },
+    "/api/sistemas/{id}" : {
+      "get" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Consulta um sistema. 404 se não existir, tiver sido excluído ou for de outra organização",
+        "operationId" : "buscar_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SistemaDetalhe"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Exclusão lógica. 409 em conflito de versão ou se outro sistema depender deste, caso em que a resposta lista os dependentes",
+        "operationId" : "excluir",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "versao",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Altera os campos informados. Arquitetura em branco apaga o valor. 409 em conflito de versão",
+        "operationId" : "alterar_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlteracaoSistemaRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SistemaDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sistemas/{id}/tecnologias/{tecnologiaId}" : {
+      "delete" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Remove a tecnologia do sistema. 409 em conflito de versão",
+        "operationId" : "remover",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "tecnologiaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "versao",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Altera os campos informados. Versão da tecnologia ou evidência em branco apaga o valor. 409 em conflito de versão do registro",
+        "operationId" : "alterar_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "tecnologiaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlteracaoTecnologiaRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TecnologiaResumo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sistemas/{id}/dependencias/{dependenciaId}" : {
+      "delete" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Remove a dependência. 409 em conflito de versão",
+        "operationId" : "remover_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "dependenciaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "versao",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Inventário" ],
+        "summary" : "Altera os campos informados. Destino interno e nome externo substituem um ao outro. 409 em conflito de versão",
+        "operationId" : "alterar_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "dependenciaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlteracaoDependenciaRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DependenciaResumo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/me" : {
       "get" : {
         "tags" : [ "Autenticação" ],
@@ -361,6 +898,211 @@
           }
         }
       },
+      "NovoSistemaRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "nome" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "descricao" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=[\\s\\S]*\\S)[\\P{Cntrl}\\r\\n\\t]*"
+          },
+          "arquitetura" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "(?U)[\\P{Cntrl}\\r\\n\\t]*"
+          },
+          "ambiente" : {
+            "type" : "string",
+            "enum" : [ "DESENVOLVIMENTO", "HOMOLOGACAO", "PRODUCAO" ]
+          },
+          "criticidade" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          }
+        },
+        "required" : [ "ambiente", "criticidade", "descricao", "nome" ]
+      },
+      "SistemaDetalhe" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "descricao" : {
+            "type" : "string"
+          },
+          "arquitetura" : {
+            "type" : "string"
+          },
+          "ambiente" : {
+            "type" : "string",
+            "enum" : [ "DESENVOLVIMENTO", "HOMOLOGACAO", "PRODUCAO" ]
+          },
+          "criticidade" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          },
+          "situacao" : {
+            "type" : "string",
+            "enum" : [ "SEM_AVALIACAO", "EM_RASCUNHO", "AGUARDANDO_REVISAO", "REVISADA" ]
+          },
+          "criadoEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "atualizadoEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "NovaTecnologiaRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "nome" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "versaoTecnologia" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "(?U)\\P{Cntrl}*"
+          },
+          "evidencia" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "pattern" : "(?U)[\\P{Cntrl}\\r\\n\\t]*"
+          }
+        },
+        "required" : [ "nome", "tipo" ]
+      },
+      "TecnologiaResumo" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "versaoTecnologia" : {
+            "type" : "string"
+          },
+          "evidencia" : {
+            "type" : "string"
+          },
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "NovaDependenciaRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "destinoId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nomeExterno" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "(?U)\\P{Cntrl}*"
+          },
+          "tipo" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "criticidade" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          },
+          "descricao" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=[\\s\\S]*\\S)[\\P{Cntrl}\\r\\n\\t]*"
+          }
+        },
+        "required" : [ "criticidade", "descricao", "tipo" ]
+      },
+      "DependenciaResumo" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "origem" : {
+            "$ref" : "#/components/schemas/Referencia"
+          },
+          "destino" : {
+            "$ref" : "#/components/schemas/Referencia"
+          },
+          "nomeExterno" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "criticidade" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          },
+          "descricao" : {
+            "type" : "string"
+          },
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "Referencia" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nome" : {
+            "type" : "string"
+          }
+        }
+      },
       "SolicitacaoRequisicao" : {
         "type" : "object",
         "properties" : {
@@ -441,6 +1183,112 @@
         },
         "required" : [ "versao" ]
       },
+      "AlteracaoSistemaRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nome" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "descricao" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=[\\s\\S]*\\S)[\\P{Cntrl}\\r\\n\\t]*"
+          },
+          "arquitetura" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "(?U)[\\P{Cntrl}\\r\\n\\t]*"
+          },
+          "ambiente" : {
+            "type" : "string",
+            "enum" : [ "DESENVOLVIMENTO", "HOMOLOGACAO", "PRODUCAO" ]
+          },
+          "criticidade" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          }
+        },
+        "required" : [ "versao" ]
+      },
+      "AlteracaoTecnologiaRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tipo" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "nome" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "versaoTecnologia" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "(?U)\\P{Cntrl}*"
+          },
+          "evidencia" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "pattern" : "(?U)[\\P{Cntrl}\\r\\n\\t]*"
+          }
+        },
+        "required" : [ "versao" ]
+      },
+      "AlteracaoDependenciaRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "destinoId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nomeExterno" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "(?U)\\P{Cntrl}*"
+          },
+          "tipo" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "criticidade" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          },
+          "descricao" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=[\\s\\S]*\\S)[\\P{Cntrl}\\r\\n\\t]*"
+          }
+        },
+        "required" : [ "versao" ]
+      },
       "PaginaRespostaUsuarioResumo" : {
         "type" : "object",
         "properties" : {
@@ -448,6 +1296,111 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/UsuarioResumo"
+            }
+          },
+          "pagina" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tamanho" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPaginas" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PaginaRespostaSistemaResumo" : {
+        "type" : "object",
+        "properties" : {
+          "itens" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SistemaResumo"
+            }
+          },
+          "pagina" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tamanho" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPaginas" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SistemaResumo" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "ambiente" : {
+            "type" : "string",
+            "enum" : [ "DESENVOLVIMENTO", "HOMOLOGACAO", "PRODUCAO" ]
+          },
+          "criticidade" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          },
+          "situacao" : {
+            "type" : "string",
+            "enum" : [ "SEM_AVALIACAO", "EM_RASCUNHO", "AGUARDANDO_REVISAO", "REVISADA" ]
+          }
+        }
+      },
+      "PaginaRespostaTecnologiaResumo" : {
+        "type" : "object",
+        "properties" : {
+          "itens" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TecnologiaResumo"
+            }
+          },
+          "pagina" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tamanho" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPaginas" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PaginaRespostaDependenciaResumo" : {
+        "type" : "object",
+        "properties" : {
+          "itens" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DependenciaResumo"
             }
           },
           "pagina" : {

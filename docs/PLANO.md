@@ -1,6 +1,6 @@
 # Plano de implementação do CloudPath
 
-- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada
+- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores
 - **Data:** 2026-12-22
 - **Base:** PDF v0.3, Prompt Mestre e [ADR 0001](decisions/0001-dc6-rearchitect-refactor.md)
 - **Requisitos e testes:** [matriz de rastreabilidade](specification/RASTREABILIDADE.md)
@@ -44,6 +44,9 @@ O diretório contém apenas o PDF e o Prompt Mestre. Não há código, Git, `CLA
 | L18 | Participantes do estudo não são usuários, e nada diz como operam a ferramenta | D9 |
 | L19 | "Exportar (autorizado)" não define quem autoriza | D9 |
 | L20 | Prazos de retenção não definidos | D10 |
+| L21 | O PDF não define os valores de ambiente, criticidade e tipos, nem quais campos do ativo são obrigatórios | D13 |
+| L22 | Não está dito o que ocorre ao excluir um ativo do qual outros dependem | D13. A exclusão é recusada (409), com a lista dos dependentes |
+| L23 | `versao`, em `tecnologia_sistema`, colide com o controle de concorrência | Versão da tecnologia chama-se `versao_tecnologia`; `versao` é sempre o controle otimista |
 
 ## 3. Arquitetura e stack
 
@@ -149,6 +152,8 @@ Acréscimos ao PDF:
 | `sessao` | usuário, família, tipo, hash, expiração, uso, revogação | L6; reuso de refresh revoga a família |
 | `usuario_perfil` | perfis acumuláveis | Seção 5 do PDF |
 | `dependencia` | `descricao`; CHECK: destino interno **ou** nome externo | L5 |
+| `sistema_situacao` (visão) | situação da avaliação mais recente, derivada | D5; não há valor gravado que possa ficar desatualizado |
+| `sistema` | `nome_busca`, calculado pelo banco | Busca e ordenação sem distinguir maiúsculas e acentos |
 | `resposta` | `invalidada_em` | RN03: guarda o texto digitado sem influenciar o motor |
 | `avaliacao` | `restricao_conhecida` (SIM, NAO, NAO_VERIFICADA) | L2 |
 | `pre_requisito_aprovacao` | tipo, situação, descrição, evidência, responsável, data | L2, L3 |
@@ -175,7 +180,7 @@ Rotas do PDF mantidas, com estes complementos (L12):
 | identity | `GET /api/auth/me` | Autenticado |
 | identity | `GET /api/usuarios/{id}` | Admin |
 | inventory | `DELETE /api/sistemas/{id}` (exclusão lógica) | Analista |
-| inventory | `GET`, `POST`, `PATCH`, `DELETE` em `/api/sistemas/{id}/tecnologias` e `/dependencias` | Leitura: admin, analista, gestor. Escrita: analista |
+| inventory | `GET`, `POST`, `PATCH`, `DELETE` em `/api/sistemas/{id}/tecnologias` e `/dependencias`. `?sentido=ENTRADA` lista quem depende do sistema | Leitura: admin, analista, gestor. Escrita: analista |
 | decisionmodel | `GET`, `PATCH /api/modelos/{id}`; `POST /api/modelos/{id}/validar` | Admin. Analista e gestor só leem publicados |
 | assessment | `GET /api/avaliacoes`, `GET /api/avaliacoes/{id}`, `GET /api/sistemas/{id}/avaliacoes` | Admin, analista, gestor |
 | review | `GET /api/avaliacoes/{id}/revisoes` | Admin, analista, gestor |
@@ -186,7 +191,7 @@ Padrões:
 
 - **Erros:** `application/problem+json` com `codigo`, `correlacaoId` e `camposInvalidos`.
 - **Ordem de verificação:** 401, 403 por perfil, 404 por escopo, regra de negócio (403 ou 409). Quem não tem o perfil recebe 403 exista ou não o recurso, sem revelar nada.
-- **Concorrência:** `versao` obrigatória nas alterações; divergência retorna 409.
+- **Concorrência:** `versao` obrigatória nas alterações e exclusões; divergência retorna 409.
 - **Paginação:** `page` e `size` (máximo 100), com ordenação por lista permitida.
 
 ## 6. Direção visual
@@ -251,8 +256,8 @@ Cada incremento atravessa banco, API, interface e testes, e termina com evidênc
 | **I2** | Gestão de usuários e senha | RF23, RNF01 | Token de uso único; resposta idêntica; desativação encerra sessões | M1–M2 |
 | **I3** | Inventário, tecnologias e dependências | RF02–RF05, RN09 | T15, T17; acesso cruzado em rotas aninhadas | M2 |
 | **I4** | Modelo versionado e motor | RF09, RF14, RN01–03, RN08 | T01–T08, T12; 16 caminhos; jqwik; modelo publicado imune a SQL direto | M2 |
-| **I5** | Avaliação e diagnóstico | RF06–RF08, RF10, RN04, RN10 | T08, T09, T16; retomada de rascunho; E2E | M2–M3 |
-| **I6** | Histórico, revisão e relatório | RF11–RF13, RN05–07, RN11 | T11, T19; bloqueios por restrição e Retire | M3 |
+| **I5** | Avaliação e diagnóstico | RF06–RF08, RF10, RN04, RN10 | T08, T09, T16; retomada de rascunho; situação no inventário (D5); E2E | M2–M3 |
+| **I6** | Histórico, revisão e relatório | RF11–RF13, RN05–07, RN11 | T11, T19; bloqueios por restrição e Retire; situação no inventário (D5) | M3 |
 | **I7** | Consolidação do MVP | RNF04, 06, 07, 09, 13, 14 | k6, ZAP, ASVS, restauração, avaliação heurística | M3 |
 | V2 | Riscos, planos, dashboard, CSV, estudo | RF15–18, 22, 24 | T18, T22, T23 | M4, após aceite do MVP |
 | V3 | IA e RAG | RF19–21 | T13, T20, T21; QA4–QA6 | M4–M5, após autorização |
@@ -312,6 +317,30 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 
 **Fora do I2:** troca de senha com a sessão aberta, informando a atual. O PDF não a prevê, e a recuperação por e-mail cobre o caso. Reavaliar no checklist ASVS do I7.
 
+### 8.3 Terceiro incremento (I3)
+
+**Fatia:** um analista cadastra um sistema, registra tecnologias e dependências, encontra-o pelos filtros e o exclui; administrador e gestor apenas consultam.
+
+1. Decisões D5 e D13 e lacunas L21 a L23.
+2. Migration `V3`: `sistema`, `tecnologia_sistema`, `dependencia`, visão `sistema_situacao`, RLS e FKs compostas.
+3. Rotas de `/api/sistemas`, `/tecnologias` e `/dependencias`.
+4. Telas de inventário, cadastro, edição e página do sistema. O inventário passa a ser a tela inicial.
+5. Sistemas sintéticos no perfil `dev`.
+
+**Aceite do I3**, verificado em 2026-12-23 ([resultados](testing/RESULTADOS.md))
+
+- [x] Dependência para ativo de outra organização recusada pela API e pela FK (T15).
+- [x] Edição concorrente do mesmo ativo: a segunda gravação recebe 409 (T17).
+- [x] 401, 403 e 404 em todas as rotas, inclusive item aninhado sob outro sistema (T10).
+- [x] Filtros por nome, ambiente e criticidade, com paginação.
+- [ ] Filtro por situação: funciona, mas até o I5 todo sistema está "Sem avaliação". As demais situações só poderão ser comprovadas com avaliações reais (I5 e I6).
+- [x] Valores e campos obrigatórios da D13, exigidos na tela, na API e no banco.
+- [x] Exclusão recusada com a lista dos dependentes; dependências da origem excluída ocultas, mas preservadas.
+- [x] Exclusão lógica; exclusão e novo vínculo simultâneos não deixam dependência para ativo excluído.
+- [x] Fluxos por teclado e sem violações no axe, em 1280 px e 375 px.
+
+**Fora do I3:** restauração de sistema excluído e tela de auditoria.
+
 ## 9. Decisões da dupla
 
 | # | Decisão | Recomendação | Prazo |
@@ -319,7 +348,8 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 | **D11** | Local do projeto e Git | Mover para fora do OneDrive (por exemplo, `C:\dev\cloudpath`) e iniciar Git local | **Antes do I1** |
 | **D12** | Isolamento e sessão (ADRs 0003 e 0004) | RLS e tokens opacos | **Antes do I1** |
 | **D7** | Senha inicial e e-mail | **Aprovada em 2026-12-23:** link de uso único para a pessoa definir a senha; Mailpit em desenvolvimento; SMTP configurável ([ADR 0009](decisions/0009-senha-por-link-de-uso-unico.md)) | Decidida |
-| D5 | Significado de "status" no inventário | Situação da avaliação mais recente: sem avaliação, em rascunho, aguardando revisão, revisada | Antes do I3 |
+| **D5** | Significado de "status" no inventário | **Aprovada em 2026-12-23:** situação da avaliação mais recente: sem avaliação, em rascunho, aguardando revisão, revisada. Ver abaixo | Decidida |
+| **D13** | Valores, obrigatoriedade e exclusão no inventário (L21, L22) | **Definida pelos autores em 2026-12-23.** Ver abaixo | Decidida |
 | D1 | Escopo dos modelos | `WER-2025-v1` global e somente leitura; novas versões pertencem à organização que as criou | Antes do I4 |
 | D4 | Quem edita uma avaliação | Só o autor; os demais consultam | Antes do I5 |
 | D3 | Aprovação com RN06 e RN07 | Ver abaixo | Antes do I6 |
@@ -328,6 +358,31 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 | D8 | Permissões da V2 e da V3 | Definir por função; negar até lá | Antes da V2 |
 | D9 | Operação do estudo e autorização da exportação | Definir no protocolo | Antes da V2 |
 | D2 | IA: fornecedor, custo, envio de dados e direitos de uso | Adiar | Antes da V3 |
+
+**D5, detalhamento** (aprovado em 2026-12-23)
+
+- Vale a avaliação mais recente do sistema, por data de criação.
+- Valores: `SEM_AVALIACAO`, `EM_RASCUNHO`, `AGUARDANDO_REVISAO` e `REVISADA`.
+- `BLOQUEADA` conta como `AGUARDANDO_REVISAO`; `CONFIRMADA` e `DIVERGENTE` contam como `REVISADA`.
+- No I3 todo sistema fica em `SEM_AVALIACAO`. O I5 liga e testa `EM_RASCUNHO` e `AGUARDANDO_REVISAO`; o I6, `BLOQUEADA` e `REVISADA`.
+
+**D13, valores e regras do inventário** (decidida em 2026-12-23)
+
+| Campo | Definição |
+|---|---|
+| Ambiente | Desenvolvimento, homologação, produção |
+| Criticidade, do sistema e da dependência | Baixa, média, alta, crítica |
+| Tipo, de tecnologia e de dependência | Texto livre, até 80 caracteres |
+
+| Registro | Obrigatórios | Opcionais |
+|---|---|---|
+| Sistema | Nome, descrição, ambiente, criticidade | Arquitetura |
+| Tecnologia | Tipo, nome | Versão, evidência |
+| Dependência | Origem, tipo, criticidade, descrição e exatamente um entre `destino_id` e `nome_externo` | Nenhum |
+
+- A exclusão de sistema é sempre lógica e preserva o histórico.
+- Se outro sistema não excluído depender dele, a resposta é 409 com a lista dos dependentes.
+- As dependências de que ele é a origem ficam ocultas junto com ele, sem serem apagadas.
 
 **D3, proposta para aprovação**
 

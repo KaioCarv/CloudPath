@@ -63,7 +63,7 @@ test('T10: usuário de outra organização aparece como inexistente', async ({ p
 for (const perfil of ['analista', 'gestor', 'pesquisador']) {
   test(`RF01: ${perfil} não acessa usuários`, async ({ page }) => {
     await entrar(page, `${perfil}@aurora.test`);
-    await expect(page).toHaveURL('/conta');
+    await expect(page).toHaveURL(perfil === 'pesquisador' ? '/conta' : '/sistemas');
     expect((await page.request.get('/api/usuarios')).status()).toBe(403);
     await page.goto('/usuarios');
     await expect(page.getByRole('heading', { name: 'Acesso não permitido' })).toBeVisible();
@@ -78,7 +78,7 @@ test('RNF01: sessão continua após expirar o acesso e cookies não são legíve
   expect(await page.evaluate(() => document.cookie)).not.toContain('cp_');
   await page.context().clearCookies({ name: 'cp_acesso' });
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inventário' })).toBeVisible();
 });
 
 test('RNF01: duas abas renovam a sessão ao mesmo tempo sem encerrá-la', async ({ page }) => {
@@ -102,10 +102,10 @@ test('RNF07: navegação por teclado', async ({ page, isMobile }, info) => {
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inventário' })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inventário' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Ir para o conteúdo' })).toBeFocused();
   await page.keyboard.press('Enter');

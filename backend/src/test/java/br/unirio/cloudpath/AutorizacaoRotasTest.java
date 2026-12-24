@@ -1,11 +1,13 @@
 package br.unirio.cloudpath;
 
+import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import br.unirio.cloudpath.shared.seguranca.Perfil;
 import br.unirio.cloudpath.suporte.Banco;
 import br.unirio.cloudpath.suporte.TesteDeApi;
+import java.sql.SQLException;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -37,36 +39,81 @@ class AutorizacaoRotasTest extends TesteDeApi {
             "GET /api/auth/csrf", "POST /api/auth/login", "POST /api/auth/refresh", "POST /api/auth/logout",
             "POST /api/auth/senha/solicitar", "POST /api/auth/senha/redefinir");
 
-    private static final Map<String, Set<Perfil>> PROTEGIDAS = Map.of(
-            "GET /api/auth/me", TODOS,
-            "GET /api/usuarios", EnumSet.of(Perfil.ADMINISTRADOR),
-            "GET /api/usuarios/{id}", EnumSet.of(Perfil.ADMINISTRADOR),
-            "POST /api/usuarios", EnumSet.of(Perfil.ADMINISTRADOR),
-            "PATCH /api/usuarios/{id}", EnumSet.of(Perfil.ADMINISTRADOR),
-            "POST /api/usuarios/{id}/convite", EnumSet.of(Perfil.ADMINISTRADOR));
+    private static final Set<Perfil> ADMIN = EnumSet.of(Perfil.ADMINISTRADOR);
+    private static final Set<Perfil> ANALISTA = EnumSet.of(Perfil.ANALISTA);
+    private static final Set<Perfil> CONSULTA = EnumSet.of(Perfil.ADMINISTRADOR, Perfil.ANALISTA, Perfil.GESTOR);
+
+    private static final Map<String, Set<Perfil>> PROTEGIDAS = Map.ofEntries(
+            entry("GET /api/auth/me", TODOS),
+            entry("GET /api/usuarios", ADMIN),
+            entry("GET /api/usuarios/{id}", ADMIN),
+            entry("POST /api/usuarios", ADMIN),
+            entry("PATCH /api/usuarios/{id}", ADMIN),
+            entry("POST /api/usuarios/{id}/convite", ADMIN),
+            entry("GET /api/sistemas", CONSULTA),
+            entry("POST /api/sistemas", ANALISTA),
+            entry("GET /api/sistemas/{id}", CONSULTA),
+            entry("PATCH /api/sistemas/{id}", ANALISTA),
+            entry("DELETE /api/sistemas/{id}", ANALISTA),
+            entry("GET /api/sistemas/{id}/tecnologias", CONSULTA),
+            entry("POST /api/sistemas/{id}/tecnologias", ANALISTA),
+            entry("PATCH /api/sistemas/{id}/tecnologias/{tecnologiaId}", ANALISTA),
+            entry("DELETE /api/sistemas/{id}/tecnologias/{tecnologiaId}", ANALISTA),
+            entry("GET /api/sistemas/{id}/dependencias", CONSULTA),
+            entry("POST /api/sistemas/{id}/dependencias", ANALISTA),
+            entry("PATCH /api/sistemas/{id}/dependencias/{dependenciaId}", ANALISTA),
+            entry("DELETE /api/sistemas/{id}/dependencias/{dependenciaId}", ANALISTA));
 
     /** Corpo válido, para que a recusa só possa vir da permissão ou do escopo. */
     private static final Map<String, String> CORPOS = Map.of(
             "POST /api/usuarios", "{\"nome\":\"Nova\",\"email\":\"%s@exemplo.test\",\"perfis\":[\"ANALISTA\"]}",
-            "PATCH /api/usuarios/{id}", "{\"versao\":0,\"nome\":\"Outro nome\"}");
+            "PATCH /api/usuarios/{id}", "{\"versao\":0,\"nome\":\"Outro nome\"}",
+            "POST /api/sistemas", "{\"nome\":\"Novo\",\"descricao\":\"D\",\"ambiente\":\"PRODUCAO\",\"criticidade\":\"ALTA\"}",
+            "PATCH /api/sistemas/{id}", "{\"versao\":0,\"nome\":\"Outro nome\"}",
+            "POST /api/sistemas/{id}/tecnologias", "{\"tipo\":\"Linguagem\",\"nome\":\"COBOL\"}",
+            "PATCH /api/sistemas/{id}/tecnologias/{tecnologiaId}", "{\"versao\":0,\"nome\":\"Outro nome\"}",
+            "POST /api/sistemas/{id}/dependencias",
+            "{\"nomeExterno\":\"X\",\"tipo\":\"API\",\"criticidade\":\"ALTA\",\"descricao\":\"D\"}",
+            "PATCH /api/sistemas/{id}/dependencias/{dependenciaId}", "{\"versao\":0,\"nomeExterno\":\"Y\"}");
+
+    /** Recursos de uma organização, para compor as rotas. */
+    private record Alvos(UUID usuario, UUID sistema, UUID tecnologia, UUID dependencia) {
+
+        static Alvos criar(UUID org) throws SQLException {
+            UUID sistema = Banco.sistema(org, "Sistema");
+            return new Alvos(Banco.pessoaSemSenha(org, Perfil.ANALISTA).id(), sistema,
+                    Banco.tecnologia(org, sistema), Banco.dependencia(org, sistema, null));
+        }
+
+        static Alvos inexistentes() {
+            return new Alvos(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        }
+
+        String compor(String rota) {
+            return rota.replace("{id}", (rota.startsWith("/api/usuarios") ? usuario : sistema).toString())
+                    .replace("{tecnologiaId}", tecnologia.toString())
+                    .replace("{dependenciaId}", dependencia.toString());
+        }
+    }
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
     RequestMappingHandlerMapping mapeamento;
 
     private final Map<Perfil, Sessao> sessoes = new EnumMap<>(Perfil.class);
-    private UUID idProprio;
-    private UUID idAlheio;
+    private UUID org;
+    private Alvos proprios;
+    private Alvos alheios;
 
     @BeforeEach
     void preparar() throws Exception {
-        UUID org = Banco.organizacao();
+        org = Banco.organizacao();
         for (Perfil p : TODOS) {
             var pessoa = Banco.pessoa(org, p);
             sessoes.put(p, entrar(pessoa));
         }
-        idProprio = Banco.pessoaSemSenha(org, Perfil.ANALISTA).id();
-        idAlheio = Banco.pessoaSemSenha(Banco.organizacao(), Perfil.ANALISTA).id();
+        proprios = Alvos.criar(org);
+        alheios = Alvos.criar(Banco.organizacao());
     }
 
     @Test
@@ -84,12 +131,15 @@ class AutorizacaoRotasTest extends TesteDeApi {
     Stream<DynamicTest> RF01_matrizDePermissoes() {
         return PROTEGIDAS.entrySet().stream().flatMap(rota -> Stream.of(
                         Stream.of(DynamicTest.dynamicTest(rota.getKey() + " sem sessão: 401",
-                                () -> verificar(chamar(rota.getKey(), idProprio, null), 401, "NAO_AUTENTICADO"))),
+                                () -> verificar(chamar(rota.getKey(), proprios, null), 401, "NAO_AUTENTICADO"))),
                         TODOS.stream().map(p -> rota.getValue().contains(p)
                                 ? DynamicTest.dynamicTest(rota.getKey() + " " + p + ": permitido",
-                                        () -> assertThat(chamar(rota.getKey(), idProprio, p).getStatus()).isBetween(200, 204))
+
+                                        // Alvos novos: o teste de uma rota de exclusão não pode afetar os demais.
+                                        () -> assertThat(chamar(rota.getKey(), Alvos.criar(org), p).getStatus())
+                                                .isBetween(200, 204))
                                 : DynamicTest.dynamicTest(rota.getKey() + " " + p + ": 403",
-                                        () -> verificar(chamar(rota.getKey(), idProprio, p), 403, "ACESSO_NEGADO"))))
+                                        () -> verificar(chamar(rota.getKey(), proprios, p), 403, "ACESSO_NEGADO"))))
                 .flatMap(s -> s));
     }
 
@@ -98,16 +148,33 @@ class AutorizacaoRotasTest extends TesteDeApi {
         return PROTEGIDAS.entrySet().stream().filter(r -> r.getKey().contains("{id}")).map(rota ->
                 DynamicTest.dynamicTest(rota.getKey(), () -> {
                     Perfil permitido = rota.getValue().iterator().next();
-                    var alheio = chamar(rota.getKey(), idAlheio, permitido);
-                    var inexistente = chamar(rota.getKey(), UUID.randomUUID(), permitido);
+                    var alheio = chamar(rota.getKey(), alheios, permitido);
+                    var inexistente = chamar(rota.getKey(), Alvos.inexistentes(), permitido);
                     verificar(alheio, 404, "NAO_ENCONTRADO");
                     assertThat(semIdentificadores(alheio)).isEqualTo(semIdentificadores(inexistente));
                 }));
     }
 
-    private MockHttpServletResponse chamar(String rota, UUID id, Perfil perfil) throws Exception {
+    /** Item alheio sob um sistema próprio, e item próprio sob outro sistema da mesma organização. */
+    @TestFactory
+    Stream<DynamicTest> T10_itemAninhadoSoEAlcancadoPeloProprioSistema() {
+        return PROTEGIDAS.keySet().stream().filter(r -> r.matches(".*\\{id}/.*\\{.*")).map(rota ->
+                DynamicTest.dynamicTest(rota, () -> {
+                    var itemAlheio = new Alvos(
+                            null, proprios.sistema(), alheios.tecnologia(), alheios.dependencia());
+                    var outroPai = new Alvos(
+                            null, Banco.sistema(org, "Outro"), proprios.tecnologia(), proprios.dependencia());
+                    verificar(chamar(rota, itemAlheio, Perfil.ANALISTA), 404, "NAO_ENCONTRADO");
+                    verificar(chamar(rota, outroPai, Perfil.ANALISTA), 404, "NAO_ENCONTRADO");
+                }));
+    }
+
+    private MockHttpServletResponse chamar(String rota, Alvos alvos, Perfil perfil) throws Exception {
         String[] partes = rota.split(" ");
-        var req = comCsrf(request(HttpMethod.valueOf(partes[0]), partes[1].replace("{id}", id.toString())));
+        var req = comCsrf(request(HttpMethod.valueOf(partes[0]), alvos.compor(partes[1])));
+        if (partes[0].equals("DELETE")) {
+            req.param("versao", "0");
+        }
         if (CORPOS.containsKey(rota)) {
             req.contentType(MediaType.APPLICATION_JSON).content(CORPOS.get(rota).formatted(UUID.randomUUID()));
         }

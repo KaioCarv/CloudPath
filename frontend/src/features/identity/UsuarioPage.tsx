@@ -3,12 +3,13 @@ import { Link, useLocation, useParams } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { Button, estiloBotao } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { DescriptionList } from '../../components/ui/DescriptionList';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { mensagemDeErro } from '../../lib/erros';
 import { formatarDataHora } from '../../lib/formato';
 import { useAlterarUsuario, useReenviarConvite, type Usuario } from './api';
 import { ConsultaUsuario } from './ConsultaUsuario';
-import { DadosPessoa, ListaPerfis, SituacaoUsuario } from './DadosPessoa';
+import { ListaPerfis, SituacaoUsuario } from './DadosPessoa';
 
 type Estado = {
   conviteEnviado?: boolean;
@@ -103,7 +104,7 @@ function Detalhe({ usuario }: { usuario: Usuario }) {
         }
       />
       <div className="mb-4 empty:hidden">{aviso()}</div>
-      <DadosPessoa
+      <DescriptionList
         dados={[
           ['E-mail', usuario.email],
           ['Perfis', <ListaPerfis key="perfis" perfis={usuario.perfis} />],

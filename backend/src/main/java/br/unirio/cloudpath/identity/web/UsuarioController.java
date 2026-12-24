@@ -7,6 +7,7 @@ import br.unirio.cloudpath.identity.application.UsuarioService.UsuarioResumo;
 import br.unirio.cloudpath.shared.seguranca.Perfil;
 import br.unirio.cloudpath.shared.seguranca.UsuarioAutenticado;
 import br.unirio.cloudpath.shared.web.PaginaResposta;
+import br.unirio.cloudpath.shared.web.Texto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -38,22 +39,18 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Usuários")
 class UsuarioController {
 
-    /** Ao menos um caractere visível e nenhum de controle, como quebra de linha. */
-    private static final String TEXTO_DE_UMA_LINHA = "(?U)(?=.*\\S)\\P{Cntrl}*";
-
-    private static final String MENSAGEM_NOME = "deve ter ao menos um caractere visível, em uma única linha";
-
     /** Somente ASCII sem espaços, para que a forma em minúsculas seja a mesma na aplicação e no banco. */
     private static final String ASCII_VISIVEL = "[\\x21-\\x7e]+";
 
     record NovoUsuarioRequisicao(
-            @NotNull @Size(max = 160) @Pattern(regexp = TEXTO_DE_UMA_LINHA, message = MENSAGEM_NOME) String nome,
+            @NotNull @Size(max = 160) @Pattern(regexp = Texto.OBRIGATORIO, message = Texto.MENSAGEM_OBRIGATORIO)
+                    String nome,
             @NotNull @Email(regexp = ASCII_VISIVEL) @Size(max = 254) String email,
             @NotEmpty Set<@NotNull Perfil> perfis) {}
 
     record AlteracaoRequisicao(
             @NotNull Long versao,
-            @Size(max = 160) @Pattern(regexp = TEXTO_DE_UMA_LINHA, message = MENSAGEM_NOME) String nome,
+            @Size(max = 160) @Pattern(regexp = Texto.OBRIGATORIO, message = Texto.MENSAGEM_OBRIGATORIO) String nome,
             @Email(regexp = ASCII_VISIVEL) @Size(max = 254) String email,
             @Size(min = 1) Set<@NotNull Perfil> perfis,
             Boolean ativo) {}

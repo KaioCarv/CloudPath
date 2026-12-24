@@ -4,6 +4,7 @@ import { DataTable, Pagination, type Coluna } from '../../components/ui/DataTabl
 import { EmptyState, ErrorState } from '../../components/ui/Estados';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { lerPagina } from '../../lib/paginacao';
 import { useUsuarios, type Usuario } from './api';
 import { ListaPerfis, SituacaoUsuario } from './DadosPessoa';
 
@@ -22,12 +23,6 @@ const COLUNAS: Coluna<Usuario>[] = [
   { titulo: 'Perfis', celula: (u) => <ListaPerfis perfis={u.perfis} /> },
   { titulo: 'Situação', celula: (u) => <SituacaoUsuario usuario={u} /> },
 ];
-
-/** Na URL a página começa em um; valor inválido volta à primeira. */
-function lerPagina(valor: string | null) {
-  const numero = Number(valor);
-  return Number.isInteger(numero) && numero >= 1 && numero <= 100_000 ? numero - 1 : 0;
-}
 
 export function UsuariosPage() {
   const [parametros, definirParametros] = useSearchParams();

@@ -6,7 +6,7 @@ O CloudPath recomenda uma estratégia por meio de uma árvore de decisão determ
 
 ## Estado atual
 
-**Incremento 2 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único e auditoria. **Ainda não existem** inventário, árvore de decisão nem avaliações. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
+**Incremento 3 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, e auditoria. **Ainda não existem** árvore de decisão nem avaliações. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
 
 ## Executar
 
@@ -29,7 +29,7 @@ São sintéticas e existem só no perfil `dev`. A senha de todas é o valor de `
 | Aurora | `administrador@aurora.test`, `analista@aurora.test`, `gestor@aurora.test`, `pesquisador@aurora.test` |
 | Boreal | `administrador@boreal.test`, `analista@boreal.test`, `gestor@boreal.test`, `pesquisador@boreal.test` |
 
-Só administradores gerenciam usuários. Ao criar um, abra o convite no Mailpit para definir a senha. Os demais perfis veem, por enquanto, apenas a própria conta.
+Só administradores gerenciam usuários. Ao criar um, abra o convite no Mailpit para definir a senha. Analistas cadastram e editam o inventário; administradores e gestores o consultam. O pesquisador vê, por enquanto, apenas a própria conta. Os sistemas de exemplo são fictícios.
 
 ## Desenvolver
 
@@ -71,6 +71,7 @@ O Compose já aponta para o Mailpit. Em outro ambiente, defina na API:
 | Porta ocupada | Altere `CLOUDPATH_PORTA`, `CLOUDPATH_PORTA_BANCO` ou `CLOUDPATH_PORTA_EMAIL` no `.env` |
 | Backend não conecta após mudar uma senha do banco | As senhas são gravadas na criação do volume. Restaure a anterior. Recriar com `docker compose down -v` **apaga os dados** |
 | Contas de demonstração não aparecem | `CLOUDPATH_SEED_SENHA` tem menos de 12 caracteres |
+| Vitest falha com `failed to find the current suite` no Windows | O terminal abriu a pasta com a unidade em minúscula (`c:\`). Execute `cd C:\dev\cloudpath\frontend`, com maiúscula |
 | Login não se mantém no Safari | O navegador pode recusar cookies `Secure` em HTTP local |
 
 ## Limitações

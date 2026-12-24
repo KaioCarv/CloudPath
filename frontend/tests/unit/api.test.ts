@@ -10,6 +10,27 @@ test('escrita obtém e envia o token CSRF', async () => {
   expect(chamadas[1]?.cabecalhos.get('X-XSRF-TOKEN')).toBe('token-csrf');
 });
 
+test('token CSRF trocado durante o envio: repete uma única vez, com o token atual', async () => {
+  let recusas = 1;
+  const chamadas = simularApi({
+    'POST /api/x': () => {
+      document.cookie = 'XSRF-TOKEN=token-novo';
+      return recusas-- > 0 ? problema(403, 'CSRF_INVALIDO') : vazio();
+    },
+    'POST /api/y': () => problema(403, 'CSRF_INVALIDO'),
+    'POST /api/z': () => problema(403, 'ACESSO_NEGADO'),
+  });
+  await requisitar('POST', '/api/x', { corpo: { a: 1 } });
+  const envios = chamadas.filter((c) => c.rota === 'POST /api/x');
+  expect(envios.map((c) => c.cabecalhos.get('X-XSRF-TOKEN'))).toEqual(['token-csrf', 'token-novo']);
+  expect(envios[1]?.corpo).toEqual({ a: 1 });
+
+  await expect(requisitar('POST', '/api/y')).rejects.toMatchObject({ codigo: 'CSRF_INVALIDO' });
+  await expect(requisitar('POST', '/api/z')).rejects.toMatchObject({ codigo: 'ACESSO_NEGADO' });
+  expect(chamadas.filter((c) => c.rota === 'POST /api/y')).toHaveLength(2);
+  expect(chamadas.filter((c) => c.rota === 'POST /api/z')).toHaveLength(1);
+});
+
 test('chamadas simultâneas com acesso expirado renovam a sessão uma única vez', async () => {
   let renovada = false;
   const recurso = () => (renovada ? json({ ok: true }) : problema(401, 'NAO_AUTENTICADO'));

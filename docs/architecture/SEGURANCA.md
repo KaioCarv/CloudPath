@@ -1,10 +1,13 @@
 # Segurança
 
-Estado: incremento 2. O checklist ASVS completo e o ZAP pertencem ao I7.
+Estado: incremento 3. O checklist ASVS completo e o ZAP pertencem ao I7.
 
 | Ameaça | Controle | Evidência |
 |---|---|---|
 | Acesso a dados de outra organização | RLS, FK composta, 404 idêntico ao de inexistente | `EsquemaTest`, `AutorizacaoRotasTest`, E2E T10 |
+| Vínculo com sistema de outra organização | 404 igual ao de inexistente na API; FK composta no banco | T15 em `InventarioTest` e `EsquemaTest` |
+| Item alcançado por outro sistema | Busca sempre pelo par sistema e item | `T10_itemAninhado...` |
+| Visão que ignora o isolamento | `security_invoker`, exigido de toda visão por teste | `visoesRespeitam...` |
 | Rota nova sem permissão | Teste que compara todas as rotas à matriz declarada | `AutorizacaoRotasTest` |
 | Adivinhação de senha | Limites por conta e origem (5), conta (20) e origem (50) em 15 min | T14, `LimitadorLoginTest` |
 | Descoberta de contas no login | Mesma resposta e mesmo cálculo de hash | `recusasSaoIndistinguiveis` (conteúdo; o tempo não foi medido) |
@@ -29,6 +32,7 @@ Estado: incremento 2. O checklist ASVS completo e o ZAP pertencem ao I7.
 - **E-mail único global:** ao cadastrar, o administrador recebe 409 se o e-mail existir em outra organização. Decorre de L8, do plano.
 - **Logins simultâneos:** a tentativa é reservada antes de conferir a senha. Mais de 5 logins corretos ao mesmo tempo, com a mesma conta e origem, recebem 429.
 - **Mailpit 1.35.1:** a imagem traz a CVE-2026-124747 (HIGH, `wget` do BusyBox), sem correção na versão mais recente da imagem. É usada só no ambiente local, sem root, e o `wget` não é executado. Rever até o I7.
+- **Texto livre no inventário:** descrição e evidência podem receber dado sensível por engano. A tela orienta a não incluir senhas, código-fonte ou dados pessoais; não há detecção automática.
 - **Limite em memória:** reiniciar a API zera as contagens.
 - **Bloqueio de e-mail inexistente** vai para o log, sem auditoria, pois não há organização a que associar.
 - **Credencial do dono do banco** fica no ambiente da API, para o Flyway. Em produção, as migrations devem rodar à parte.

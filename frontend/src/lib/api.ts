@@ -17,6 +17,8 @@ export class ApiError extends Error {
     readonly correlacaoId: string | null = null,
     readonly camposInvalidos: CampoInvalido[] = [],
     readonly esperaSegundos: number | null = null,
+    /** Corpo original, para detalhes próprios de um código de erro. */
+    readonly corpo: unknown = null,
   ) {
     super(mensagem);
     this.name = 'ApiError';
@@ -31,6 +33,15 @@ type Metodo = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 const lerTokenCsrf = () => /(?:^|;\s*)XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1];
 
 async function chamar(metodo: Metodo, caminho: string, corpo?: unknown): Promise<Response> {
+  const resposta = await enviar(metodo, caminho, corpo);
+  if (metodo === 'GET' || resposta.status !== 403) return resposta;
+  // Outra resposta pode trocar o cookie entre a leitura do token e o envio. A recusa ocorre antes de
+  // qualquer processamento, e por isso repetir uma vez é seguro.
+  const { codigo } = await converterErro(resposta.clone());
+  return codigo === 'CSRF_INVALIDO' ? enviar(metodo, caminho, corpo) : resposta;
+}
+
+async function enviar(metodo: Metodo, caminho: string, corpo?: unknown): Promise<Response> {
   const cabecalhos: Record<string, string> = { Accept: 'application/json' };
   if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
   try {
@@ -49,7 +60,8 @@ async function chamar(metodo: Metodo, caminho: string, corpo?: unknown): Promise
 }
 
 async function converterErro(resposta: Response): Promise<ApiError> {
-  const problema = esquemaProblema.safeParse(await resposta.json().catch(() => null));
+  const corpo: unknown = await resposta.json().catch(() => null);
+  const problema = esquemaProblema.safeParse(corpo);
   if (!problema.success) {
     return new ApiError(resposta.status, 'ERRO_INESPERADO', 'O servidor respondeu com erro.');
   }
@@ -62,6 +74,7 @@ async function converterErro(resposta: Response): Promise<ApiError> {
     correlacaoId ?? null,
     camposInvalidos,
     espera > 0 ? espera : null,
+    corpo,
   );
 }
 

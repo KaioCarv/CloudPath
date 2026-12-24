@@ -88,3 +88,39 @@ Mesmo ambiente do I1, com Mailpit 1.35.1. Linha de base antes das mudanças: 70 
 - Diferença de tempo entre conta existente e inexistente na recuperação de senha.
 - Leitor de tela, Lighthouse e outros navegadores além do Chromium.
 - CI do GitHub: depende de push.
+
+## Incremento 3, 2026-12-23
+
+Mesmo ambiente do I2. O E2E usou uma stack isolada, com volume e senhas novos. Resultados da versão final, já com os valores definidos na [D13](../PLANO.md#9-decisões-da-dupla).
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Backend | `./mvnw verify` | 249 testes, 0 falhas |
+| Frontend | `npm run verificar` | Formato, lint, tipos e build sem erros; 34 testes, 0 falhas |
+| E2E e axe | `npm run e2e` | 32 testes (16 em 1280 px e 16 em 375 px), 0 falhas, em três rodadas seguidas após as correções; na primeira e na terceira, com a API recém-reiniciada, e na terceira também com outras tarefas em execução |
+| Atualização do I2 para o I3 | Banco criado pela imagem do I2, depois a do I3 | Migration `V3` aplicada; 8 usuários mantidos; reinício não duplica os dados sintéticos |
+| Imagens do backend e do frontend | Trivy 0.77.0, HIGH e CRITICAL | 0 nas duas |
+| Segredos | gitleaks 8.30.1, modo `dir` | Nenhum encontrado |
+| Log da API durante o E2E | Busca por e-mail, link de senha e textos digitados | Nenhuma ocorrência |
+
+### Sabotagem controlada
+
+Proteções removidas juntas em cópia temporária: bloqueios de exclusão e vínculo, busca do item pelo sistema, conferência de versão, perfil de leitura, perfil de remoção, FK composta do destino e `security_invoker` da visão. Resultado: 16 falhas, ao menos uma por proteção.
+
+Depois da D13, em duas outras cópias: descrição obrigatória, limite do tipo, CHECK de ambiente, `not null` da descrição, exclusão da lista de dependentes já excluídos e preservação das dependências da origem excluída. Todas detectadas, em 6 falhas.
+
+### Defeitos encontrados e corrigidos
+
+1. **Horário diferente entre a criação e a leitura (herdado do I1).** A resposta trazia mais casas decimais do que o banco guarda. O relógio da aplicação passou a usar microssegundos.
+2. **Regiões com o mesmo nome** na página do sistema, apontadas pelo axe. A tabela ganhou nome próprio.
+3. **Quatro logins do E2E além do tempo limite de 5 s.** O trace mostrou que concluíram com sucesso: 4,6 s só no login, com seis simultâneos logo após a subida da API. O limite do teste passou a 15 s.
+4. **Vitest sem encontrar os testes.** Ocorre sempre que a pasta é aberta como `c:\`, e nunca como `C:\`. É do ambiente e consta do README.
+5. **Login recusado por troca do token CSRF (herdado do I1).** Com a API lenta, 3 de 32 testes falharam. O trace mostrou a resposta atrasada de `GET /auth/me` trocando o cookie depois de o login ler o token. O cliente passou a repetir uma vez a escrita recusada por CSRF, com o token atual. O teste de unidade novo falha no código antigo.
+6. **Foco perdido ao remover tecnologia ou dependência.** O título recebia o foco antes de o diálogo modal fechar. Medido no Chromium: foco correto em 1 de 8 remoções antes da correção e em 16 de 16 depois, metade delas com a CPU limitada.
+
+### Não verificado
+
+- Filtro por situação diferente de "Sem avaliação": depende das avaliações (I5 e I6).
+- Desempenho com inventário grande: I7. O pacote JavaScript tem 540 kB (167 kB comprimido), acima do aviso de 500 kB do Vite.
+- Leitor de tela, Lighthouse e outros navegadores além do Chromium.
+- actionlint não foi repetido, pois o workflow não mudou. CI do GitHub: depende de push.

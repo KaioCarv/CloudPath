@@ -136,6 +136,44 @@ public final class Banco {
         return pessoa;
     }
 
+    public static UUID sistema(UUID organizacao, String nome) throws SQLException {
+        UUID id = UUID.randomUUID();
+        return comoApp(organizacao, c -> {
+            atualizar(c, """
+                    insert into sistema
+                        (id, organizacao_id, nome, descricao, ambiente, criticidade, criado_em, atualizado_em)
+                    values (?, ?, ?, 'Sistema sintético', 'PRODUCAO', 'MEDIA', now(), now())
+                    """, id, organizacao, nome);
+            return id;
+        });
+    }
+
+    public static UUID tecnologia(UUID organizacao, UUID sistema) throws SQLException {
+        UUID id = UUID.randomUUID();
+        return comoApp(organizacao, c -> {
+            atualizar(c, """
+                    insert into tecnologia_sistema
+                        (id, organizacao_id, sistema_id, tipo, nome, criado_em, atualizado_em)
+                    values (?, ?, ?, 'Linguagem', 'Java', now(), now())
+                    """, id, organizacao, sistema);
+            return id;
+        });
+    }
+
+    /** Sem destino, a dependência é externa. */
+    public static UUID dependencia(UUID organizacao, UUID origem, UUID destino) throws SQLException {
+        UUID id = UUID.randomUUID();
+        return comoApp(organizacao, c -> {
+            atualizar(c, """
+                    insert into dependencia
+                        (id, organizacao_id, origem_id, destino_id, nome_externo, tipo, criticidade, descricao,
+                         criado_em, atualizado_em)
+                    values (?, ?, ?, ?, ?, 'API', 'ALTA', 'Dependência sintética', now(), now())
+                    """, id, organizacao, origem, destino, destino == null ? "Serviço externo" : null);
+            return id;
+        });
+    }
+
     public static List<String> acoesAuditadas(UUID organizacao) throws SQLException {
         return comoApp(organizacao, c -> textos(c, "select acao from auditoria order by ocorrida_em, acao"));
     }

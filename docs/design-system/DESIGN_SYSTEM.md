@@ -56,15 +56,19 @@ O tema padrão do Tailwind foi desligado. Só existem as cores abaixo.
 | `Button` | Pronto | Um `primario` por contexto. `perigo` para ação destrutiva. `carregando` bloqueia novo envio e mantém o rótulo |
 | `Input`, `FormField` | Pronto | Rótulo visível. `dica` para exigência conhecida antes do envio. Erro ligado por `aria-describedby`. Placeholder não substitui rótulo |
 | `Alert` | Pronto | Tons erro, alerta, sucesso e informação, cada um com ícone. Falha usa `role="alert"`; demais, `role="status"` |
+| `Select`, `Textarea`, `RadioGroup` | Pronto | Elementos nativos, com o mesmo rótulo, dica e erro do `FormField` (base `Campo`). `Select` sempre tem opção vazia, sem escolha prévia |
 | `CheckboxGroup` | Pronto | `fieldset` com legenda; cada opção pode ter dica |
-| `ConfirmDialog` | Pronto | Para ação que afeta outra pessoa ou é difícil de desfazer. Foco inicial em "Cancelar"; recusa do servidor aparece no diálogo |
+| `Dialog` | Pronto | `<dialog>` nativo para formulário curto ligado à página. Fecha com Esc e devolve o foco a quem o abriu |
+| `ConfirmDialog` | Pronto | Para ação que afeta outra pessoa ou é difícil de desfazer. Foco inicial em "Cancelar"; recusa do servidor aparece no diálogo, com links para o que a causou quando houver |
 | `Badge` | Pronto | Texto obrigatório |
 | `Skeleton` | Pronto | Acompanha texto "Carregando" para leitor de tela |
 | `EmptyState`, `ErrorState` | Pronto | Diz o que houve e o próximo passo. Erro mostra o código de correlação |
 | `PageHeader` | Pronto | Único `h1` e título da aba. Ações da página em `acoes` |
+| `DescriptionList` | Pronto | Dados de um registro. Campo opcional vazio aparece como "Não informado" |
+| `FilterBar` | Pronto | Aplica ao enviar. Filtros ficam na URL e voltam à primeira página |
 | `DataTable`, `Pagination` | Pronto | Legenda, cabeçalhos de coluna, rolagem horizontal focável. Página fica na URL |
 | `AppShell`, `Logo` | Pronto | Navegação só com o que o perfil acessa e já existe |
-| `Dialog`, `Select`, `Textarea`, `RadioGroup`, `Toast`, `FilterBar`, `Timeline` | Previsto | Criar no incremento que os usar |
+| `Toast`, `Timeline` | Previsto | Criar no incremento que os usar |
 | `DecisionPath`, `QuestionCard`, `EvidenceBlock`, `StrategyBadge`, `ApprovalStatus` | Previsto (I5, I6) | Componentes de domínio, fora de `components/ui` |
 
 O menu em telas menores usa o elemento nativo `<dialog>`, que prende e devolve o foco. O Radix, previsto no plano, injeta estilos em linha e exigiria afrouxar a CSP; será reavaliado quando houver componente que o justifique.

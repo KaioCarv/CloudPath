@@ -96,7 +96,8 @@ public class UsuarioService {
     /** O convite só é enviado depois de confirmada a transação. */
     public UsuarioCriado criar(String nome, String email, Set<Perfil> perfis, UsuarioAutenticado ator) {
         var criado = transacao.execute(s -> {
-            var u = new Usuario(organizacao(), nome.strip(), normalizar(email), perfis, relogio.instant());
+            var u = new Usuario(
+                    ContextoOrganizacao.obrigatoria(), nome.strip(), normalizar(email), perfis, relogio.instant());
             gravar(u);
             auditoria.registrar(AcaoAuditada.USUARIO_CRIADO, ator.id(), RECURSO, u.getId());
             return new ComConvite(resumir(u), gerarConvite(u, ator));
@@ -117,7 +118,7 @@ public class UsuarioService {
     public UsuarioResumo alterar(UUID id, Alteracao pedido, UsuarioAutenticado ator) {
         var alterado = transacao.execute(s -> {
             // Sem isto, dois administradores poderiam desativar um ao outro ao mesmo tempo.
-            contas.serializarGestao(organizacao());
+            contas.serializarGestao(ContextoOrganizacao.obrigatoria());
             var u = obter(id);
             if (u.getVersao() != pedido.versao()) {
                 throw new ApiException(CodigoErro.CONFLITO_DE_VERSAO);
@@ -175,7 +176,7 @@ public class UsuarioService {
         if (u.temSenha()) {
             throw new ApiException(CodigoErro.CONVITE_NAO_APLICAVEL);
         }
-        var token = senhas.gerarLink(organizacao(), u.getId(), FinalidadeLink.CONVITE)
+        var token = senhas.gerarLink(ContextoOrganizacao.obrigatoria(), u.getId(), FinalidadeLink.CONVITE)
                 .orElseThrow(() -> new ApiException(CodigoErro.CONVITE_NAO_APLICAVEL));
         auditoria.registrar(AcaoAuditada.CONVITE_GERADO, ator.id(), RECURSO, u.getId());
         return token;
@@ -199,10 +200,6 @@ public class UsuarioService {
             }
             throw e;
         }
-    }
-
-    private static UUID organizacao() {
-        return ContextoOrganizacao.atual().orElseThrow(() -> new IllegalStateException("Sem organização"));
     }
 
     private static String normalizar(String email) {

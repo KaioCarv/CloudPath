@@ -2,7 +2,7 @@ import { Link, Navigate, Outlet, useLocation, type RouteObject } from 'react-rou
 import { EmptyState, ErrorState } from '../components/ui/Estados';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
-import { useSessao, type Perfil } from '../features/identity/api';
+import { useSessao, useTemPerfil, type Perfil } from '../features/identity/api';
 import { ContaPage } from '../features/identity/ContaPage';
 import { DefinirSenhaPage } from '../features/identity/DefinirSenhaPage';
 import { EditarUsuarioPage } from '../features/identity/EditarUsuarioPage';
@@ -11,6 +11,10 @@ import { NovoUsuarioPage } from '../features/identity/NovoUsuarioPage';
 import { RecuperarSenhaPage } from '../features/identity/RecuperarSenhaPage';
 import { UsuarioPage } from '../features/identity/UsuarioPage';
 import { UsuariosPage } from '../features/identity/UsuariosPage';
+import { EditarSistemaPage } from '../features/inventory/EditarSistemaPage';
+import { NovoSistemaPage } from '../features/inventory/NovoSistemaPage';
+import { SistemaPage } from '../features/inventory/SistemaPage';
+import { SistemasPage } from '../features/inventory/SistemasPage';
 import { AppShell } from './AppShell';
 
 function AreaAutenticada() {
@@ -41,13 +45,15 @@ function AreaAutenticada() {
   return <AppShell sessao={sessao.data} />;
 }
 
+const CONSULTA_INVENTARIO: Perfil[] = ['ADMINISTRADOR', 'ANALISTA', 'GESTOR'];
+
 function Inicio() {
-  const admin = useSessao().data?.perfis.includes('ADMINISTRADOR');
-  return <Navigate to={admin ? '/usuarios' : '/conta'} replace />;
+  const consulta = useTemPerfil(...CONSULTA_INVENTARIO);
+  return <Navigate to={consulta ? '/sistemas' : '/conta'} replace />;
 }
 
-function RequerPerfil({ perfil }: { perfil: Perfil }) {
-  if (useSessao().data?.perfis.includes(perfil)) return <Outlet />;
+function RequerPerfil({ perfis }: { perfis: Perfil[] }) {
+  if (useTemPerfil(...perfis)) return <Outlet />;
   return (
     <>
       <PageHeader titulo="Acesso não permitido" />
@@ -98,12 +104,27 @@ export const rotas: RouteObject[] = [
       { path: 'conta', element: <ContaPage /> },
       {
         path: 'usuarios',
-        element: <RequerPerfil perfil="ADMINISTRADOR" />,
+        element: <RequerPerfil perfis={['ADMINISTRADOR']} />,
         children: [
           { index: true, element: <UsuariosPage /> },
           { path: 'novo', element: <NovoUsuarioPage /> },
           { path: ':id', element: <UsuarioPage /> },
           { path: ':id/editar', element: <EditarUsuarioPage /> },
+        ],
+      },
+      {
+        path: 'sistemas',
+        element: <RequerPerfil perfis={CONSULTA_INVENTARIO} />,
+        children: [
+          { index: true, element: <SistemasPage /> },
+          { path: ':id', element: <SistemaPage /> },
+          {
+            element: <RequerPerfil perfis={['ANALISTA']} />,
+            children: [
+              { path: 'novo', element: <NovoSistemaPage /> },
+              { path: ':id/editar', element: <EditarSistemaPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <NaoEncontrada /> },

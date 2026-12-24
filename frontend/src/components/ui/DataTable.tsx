@@ -51,6 +51,8 @@ export function DataTable<T>({ legenda, colunas, itens, chave }: TabelaProps<T>)
 }
 
 type PaginacaoProps = {
+  /** Distingue as paginações quando há mais de uma na página. */
+  rotulo?: string;
   pagina: number;
   totalPaginas: number;
   totalItens: number;
@@ -58,9 +60,15 @@ type PaginacaoProps = {
 };
 
 /** `pagina` começa em zero, como na API; a interface mostra a partir de um. */
-export function Pagination({ pagina, totalPaginas, totalItens, aoMudar }: PaginacaoProps) {
+export function Pagination({
+  rotulo = 'Paginação',
+  pagina,
+  totalPaginas,
+  totalItens,
+  aoMudar,
+}: PaginacaoProps) {
   return (
-    <nav aria-label="Paginação" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+    <nav aria-label={rotulo} className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <p className="text-texto-secundario" aria-live="polite">
         {totalItens} {totalItens === 1 ? 'registro' : 'registros'} · Página {pagina + 1} de{' '}
         {Math.max(totalPaginas, 1)}

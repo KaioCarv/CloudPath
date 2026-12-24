@@ -7,18 +7,19 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 - **Testes:** T01 a T23 vêm do PDF. "Compl." indica teste complementar proposto pelo projeto.
 - **EM ANDAMENTO** em requisito transversal: a parte do incremento atual está pronta e testada; o restante depende dos próximos.
 - **RF01** só passa a VALIDADO quando toda a matriz de permissões do PDF tiver rotas; as existentes já estão testadas.
+- **RF05** passa a VALIDADO quando o filtro por situação for testado com avaliações reais: rascunho e aguardando revisão no I5; bloqueada e revisada no I6.
 - **Evidência:** [resultados de testes](../testing/RESULTADOS.md).
-- **D1 a D12:** decisões em aberto, descritas no [plano](../PLANO.md#9-decisões-da-dupla).
+- **D1 a D13:** decisões, com a situação de cada uma, descritas no [plano](../PLANO.md#9-decisões-da-dupla).
 
 ## Requisitos funcionais (PDF, seções 3 e 4)
 
 | ID | Requisito | Fase | Módulo | Depende de | Critério de aceite | Testes | Incr. | Estado |
 |---|---|---|---|---|---|---|---|---|
 | RF01 | Autenticar e controlar perfis | MVP | identity | n/a | 401 para sessão inválida; 403 sem permissão; 404 para outra organização; matriz da seção 5 | T10, T14; compl.: matriz perfil × rota | I1 | IMPLEMENTADO |
-| RF02 | Cadastrar e editar ativos | MVP | inventory | RF01 | Nome, descrição, criticidade, arquitetura e ambiente persistidos | T10, T17 | I3 | NÃO INICIADO |
-| RF03 | Registrar tecnologias e versões | MVP | inventory | RF02 | Várias tecnologias por ativo, com versão e evidência | Compl.: CRUD e acesso cruzado | I3 | NÃO INICIADO |
-| RF04 | Mapear dependências | MVP | inventory | RF02 | Origem, destino, tipo, criticidade e descrição; destino interno da mesma organização | T15 | I3 | NÃO INICIADO |
-| RF05 | Consultar inventário | MVP | inventory | RF02, D5 | Filtros por nome, ambiente, criticidade e status; paginação | Compl.: filtros e paginação | I3 | NÃO INICIADO |
+| RF02 | Cadastrar e editar ativos | MVP | inventory | RF01 | Nome, descrição, criticidade, arquitetura e ambiente persistidos; valores e obrigatoriedade da D13 | T10, T17 | I3 | VALIDADO |
+| RF03 | Registrar tecnologias e versões | MVP | inventory | RF02 | Várias tecnologias por ativo, com versão e evidência | Compl.: CRUD e acesso cruzado | I3 | VALIDADO |
+| RF04 | Mapear dependências | MVP | inventory | RF02 | Origem, destino, tipo, criticidade e descrição; destino interno da mesma organização | T15 | I3 | VALIDADO |
+| RF05 | Consultar inventário | MVP | inventory | RF02, D5 | Filtros por nome, ambiente, criticidade e status; paginação | Compl.: filtros e paginação | I3 | IMPLEMENTADO |
 | RF06 | Criar avaliação versionada | MVP | assessment | RF02, RF14 | Registra ativo, autor, data e versão da árvore | Compl.: rejeita modelo não publicado | I5 | NÃO INICIADO |
 | RF07 | Responder questionário adaptativo | MVP | assessment | RF06 | Exibe o próximo DC conforme a resposta; salva rascunho | T08, T09 | I5 | NÃO INICIADO |
 | RF08 | Registrar evidências | MVP | assessment | RF07 | Resposta admite justificativa, referência e DESCONHECIDO | T08; compl. | I5 | NÃO INICIADO |
@@ -57,7 +58,7 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 | RNF12 | Qualidade da IA | V3 | ai | Citações verificáveis, abstenção e testes de alucinação, vazamento e injection | T20, T21; QA4–QA6 | V3 | NÃO INICIADO |
 | RNF13 | Segurança web | MVP | web, proxy | Validação no backend; CSP, HSTS, nosniff e Referrer-Policy; CORS restrito; RFC 9457 sem stack trace | Testes de cabeçalho e erro; ZAP | I1, I7 | EM ANDAMENTO |
 | RNF14 | Cadeia de desenvolvimento | MVP | CI | SAST, SCA, segredos e ZAP baseline; falha em achado crítico | Execução do pipeline | I1, I7 | EM ANDAMENTO |
-| RNF15 | Integridade | MVP | banco | Conteúdo concluído ou publicado imutável no banco; `@Version` com 409 | T16, T17 | I3, I4, I5 | NÃO INICIADO |
+| RNF15 | Integridade | MVP | banco | Conteúdo concluído ou publicado imutável no banco; `@Version` com 409 | T16, T17 | I3, I4, I5 | EM ANDAMENTO |
 
 ## Regras de negócio (PDF, seção 8)
 
@@ -71,7 +72,7 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 | RN06 | Restrição legal ou contratual bloqueia aprovação até revisão | MVP | review | Pré-requisitos de aprovação (D3) | Compl.: restrição com caminho que não passa por DC11 | I6 | NÃO INICIADO |
 | RN07 | Retire exige plano, verificação de dependências e aprovação | MVP | review | Pré-requisitos de aprovação (D3) | Compl.: também quando Retire é a alternativa | I6 | NÃO INICIADO |
 | RN08 | Não inferir respostas; IA não altera árvore nem aprova | MVP, V3 | decisionmodel, ai | DESCONHECIDO explícito; IA sem acesso de escrita | T08, T20; QA6 | I4, V3 | NÃO INICIADO |
-| RN09 | Dependência interna só da mesma organização | MVP | inventory | Caso de uso e FK composta | T15 | I3 | NÃO INICIADO |
+| RN09 | Dependência interna só da mesma organização | MVP | inventory | Caso de uso e FK composta | T15 | I3 | VALIDADO |
 | RN10 | Resposta só referencia critério do modelo da avaliação | MVP | assessment | FK composta | Compl.: SQL direto | I5 | NÃO INICIADO |
 | RN11 | Autor não revisa a própria avaliação | MVP | review | Caso de uso (403) e trigger | T19 | I6 | NÃO INICIADO |
 
@@ -93,9 +94,9 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 | T12 | Ciclo, nó inalcançável ou destino inválido | Publicação rejeitada | RF14, RN01 | Unitário, integração | I4 | NÃO INICIADO |
 | T13 | Falha do provedor de IA | Diagnóstico disponível; explicação indisponível | RNF09, RF20 | Integração | V3 | NÃO INICIADO |
 | T14 | Excesso de tentativas de login | 429; bloqueio temporário em auditoria | RNF01, RNF10 | Integração | I1 | VALIDADO |
-| T15 | Dependência para ativo de outra organização | Rejeitada pela aplicação e pela FK composta | RF04, RN09 | Integração, SQL | I3 | NÃO INICIADO |
+| T15 | Dependência para ativo de outra organização | Rejeitada pela aplicação e pela FK composta | RF04, RN09 | Integração, SQL | I3 | VALIDADO |
 | T16 | UPDATE direto em avaliação concluída | Rejeitado pelo banco | RN04, RNF15 | SQL | I5 | NÃO INICIADO |
-| T17 | Edição concorrente do mesmo ativo | Segunda gravação recebe 409 | RF02, RNF15 | Integração | I3 | NÃO INICIADO |
+| T17 | Edição concorrente do mesmo ativo | Segunda gravação recebe 409 | RF02, RNF15 | Integração | I3 | VALIDADO |
 | T18 | CSV com `=HYPERLINK(...)` | Valor neutralizado na exportação | RF18 | Integração | V2 | NÃO INICIADO |
 | T19 | Autor tenta revisar a própria avaliação | 403 | RF12, RN11 | Integração | I6 | NÃO INICIADO |
 | T20 | Documento malicioso no corpus RAG | Instrução ignorada; saída validada | RF20, RN08, RNF12 | Integração | V3 | NÃO INICIADO |

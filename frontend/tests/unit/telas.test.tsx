@@ -82,7 +82,7 @@ test('lista mostra situação em texto e navega entre páginas', async () => {
     'GET /api/usuarios?page=0&size=20': () => pagina([usuario('Alex', false)], 0, 2),
     'GET /api/usuarios?page=1&size=20': () => pagina([usuario('Bruna')], 1, 2),
   });
-  abrir('/');
+  abrir('/usuarios');
   const tabela = await screen.findByRole('table', { name: 'Usuários da organização' });
   expect(within(tabela).getByText('Desativado')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();

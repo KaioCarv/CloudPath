@@ -26,6 +26,7 @@ Formato `application/problem+json` (RFC 9457):
 | `EMAIL_EM_USO` | 409 | E-mail já cadastrado, em qualquer organização |
 | `ULTIMO_ADMINISTRADOR` | 409 | A mudança deixaria a organização sem administrador ativo com senha |
 | `CONVITE_NAO_APLICAVEL` | 409 | Usuário desativado ou que já definiu a senha |
+| `SISTEMA_EM_USO` | 409 | Exclusão de sistema do qual outro depende. Traz `dependentes`: `id` e `nome` de cada um, sem repetição e em ordem de nome |
 | `EMAIL_NAO_ENVIADO` | 503 | O servidor SMTP não aceitou o convite |
 | `MUITAS_TENTATIVAS` | 429 | Limite de login ou de pedidos de senha. Traz `Retry-After`, em segundos |
 | `ERRO_INTERNO` | 500 | Falha não prevista. Informe o `correlacaoId` |

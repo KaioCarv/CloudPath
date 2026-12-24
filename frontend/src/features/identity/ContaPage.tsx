@@ -1,6 +1,7 @@
+import { DescriptionList } from '../../components/ui/DescriptionList';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useSessao } from './api';
-import { DadosPessoa, ListaPerfis } from './DadosPessoa';
+import { ListaPerfis } from './DadosPessoa';
 
 export function ContaPage() {
   const { data: sessao } = useSessao();
@@ -8,7 +9,7 @@ export function ContaPage() {
   return (
     <>
       <PageHeader titulo="Minha conta" descricao="Dados da sessão atual." />
-      <DadosPessoa
+      <DescriptionList
         dados={[
           ['Nome', sessao.nome],
           ['E-mail', sessao.email],
