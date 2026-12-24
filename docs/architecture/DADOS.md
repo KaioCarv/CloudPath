@@ -1,11 +1,12 @@
 # Modelo de dados
 
-Estado: incremento 6, migrations `V1` a `V6`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
+Estado: incremento 7, migrations `V1` a `V7`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
 
 ```mermaid
 erDiagram
   organizacao ||--o{ usuario : possui
   organizacao ||--o{ auditoria : registra
+  organizacao ||--o{ execucao_retencao : registra
   usuario ||--o{ usuario_perfil : acumula
   usuario ||--o{ sessao : abre
   usuario ||--o{ token_redefinicao : recebe
@@ -197,6 +198,15 @@ erDiagram
     varchar correlacao_id
     timestamptz ocorrida_em
   }
+  execucao_retencao {
+    uuid id PK
+    uuid organizacao_id FK
+    date dia UK "com organização e situação"
+    varchar situacao "CONCLUIDA ou FALHA"
+    timestamptz executada_em
+    integer auditoria_dias "prazo aplicado; idem para sessão e sistema"
+    integer auditorias_removidas "nulo na falha; idem para sessão e sistema"
+  }
 ```
 
 ## Garantias do banco
@@ -226,7 +236,10 @@ erDiagram
 | Autor não revisa nem analisa a restrição (RN11) | Triggers em `revisao` e `pre_requisito_aprovacao` |
 | Revisões e pré-requisitos só de inserção | Triggers, que valem também para o dono e para TRUNCATE, e ausência de permissão |
 | Revisões simultâneas não se sobrepõem | UNIQUE de recomendação e número |
-| Auditoria só de inserção | Trigger, que vale também para o dono, e ausência de permissão |
+| Auditoria sem alteração | Triggers, que valem também para o dono, e ausência de permissão. A exclusão só ocorre pela limpeza e nunca de registro com menos de 30 dias |
+| Limpeza por retenção só na organização definida, com prazo mínimo (D10) | Funções `expurgar_auditoria`, `expurgar_sessoes` e `expurgar_sistemas`, sujeitas ao RLS ([ADR 0010](../decisions/0010-retencao-e-limpeza.md)) |
+| Sistema com avaliação nunca é apagado | Condição em `expurgar_sistemas` e FK de `avaliacao` |
+| Registro da limpeza único por dia e só de inserção | UNIQUE e trigger em `execucao_retencao` |
 | Privilégio mínimo | `cloudpath_app` só lê organizações. Cria usuário sem senha, não o apaga nem o muda de organização. Em `sessao` e `token_redefinicao`, altera apenas uso e revogação. Não apaga sistemas nem muda o sistema de uma tecnologia ou a origem de uma dependência. Não apaga modelos nem muda a organização ou a base deles. Não apaga avaliações, respostas ou recomendações nem muda sistema, modelo ou autor de uma avaliação |
 
 A busca por nome usa a extensão `unaccent`, incluída na imagem do PostgreSQL.

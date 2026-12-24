@@ -18,6 +18,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 @Configuration(proxyBeanMethods = false)
@@ -42,6 +43,8 @@ class SegurancaConfig {
     SecurityFilterChain cadeiaDeSeguranca(HttpSecurity http, AutenticacaoService autenticacao, Problemas problemas)
             throws Exception {
         var csrf = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        // Com o prefixo __Host-, um subdomínio não consegue gravar este cookie.
+        csrf.setCookieName("__Host-XSRF-TOKEN");
         csrf.setCookieCustomizer(c -> c.secure(true).sameSite("Strict").path("/"));
 
         return http
@@ -67,7 +70,8 @@ class SegurancaConfig {
                                 falha instanceof CsrfException ? CodigoErro.CSRF_INVALIDO : CodigoErro.ACESSO_NEGADO)))
                 .headers(h -> h
                         .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
-                        .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER)))
+                        .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))
+                        .crossOriginResourcePolicy(c -> c.policy(CrossOriginResourcePolicy.SAME_ORIGIN)))
                 .build();
     }
 }

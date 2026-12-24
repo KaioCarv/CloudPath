@@ -23,6 +23,7 @@ class SegurancaWebTest extends TesteDeApi {
                 .andExpect(header().string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"))
                 .andExpect(header().exists("Strict-Transport-Security"))
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andExpect(header().exists("X-Correlacao-Id"));

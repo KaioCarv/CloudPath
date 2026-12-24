@@ -6,6 +6,8 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 - **Incrementos (I1 a I7):** definidos no [plano](../PLANO.md#8-backlog).
 - **Testes:** T01 a T23 vêm do PDF. "Compl." indica teste complementar proposto pelo projeto.
 - **EM ANDAMENTO** em requisito transversal: a parte do incremento atual está pronta e testada; o restante depende dos próximos.
+- **VALIDADO em requisito transversal** vale para as funções do MVP. Rota ou tabela nova na V2 entra nos mesmos testes.
+- **IMPLEMENTADO:** RNF08 e RNF14 aguardam a execução do pipeline no GitHub, que depende de push.
 - **RF01:** todas as ações da matriz de permissões do PDF que são do MVP têm rota e teste. As duas restantes, exportar resultados e conduzir sessões de estudo, são da V2 e serão testadas com o RF22 e o RF24.
 - **RN06 e RN07** são verificadas pela aplicação, não pelo banco. Motivo no [ADR 0007](../decisions/0007-pre-requisitos-de-aprovacao.md).
 - **Evidência:** [resultados de testes](../testing/RESULTADOS.md).
@@ -44,20 +46,20 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 
 | ID | Categoria | Fase | Onde se aplica | Critério de aceite | Verificação | Incr. | Estado |
 |---|---|---|---|---|---|---|---|
-| RNF01 | Autenticação | MVP | identity, proxy | Argon2id ou BCrypt; política de senha; 429; cookie HttpOnly, Secure e SameSite; refresh rotativo; revogação; CSRF; TLS em produção | T14; compl.: rotação, reuso e CSRF; ASVS nível 1 e itens aplicáveis do 2 | I1, I2, I7 | EM ANDAMENTO |
-| RNF02 | Isolamento | MVP | todos | Filtro central e FKs compostas; acesso cruzado retorna 404 | T10, T15; teste gerado por endpoint | I1 em diante | EM ANDAMENTO |
-| RNF03 | Privacidade | MVP, V2 | todos, study | Sem credenciais ou código proprietário; exportação anonimizada; retenção definida; dados mínimos do participante | T22; revisão manual | I6, V2 | EM ANDAMENTO |
-| RNF04 | Desempenho | MVP | API | p95 ≤ 2 s em operações comuns sem IA, 20 usuários concorrentes, ambiente documentado | k6 | I7 | NÃO INICIADO |
+| RNF01 | Autenticação | MVP | identity, proxy | Argon2id ou BCrypt; política de senha; 429; cookie HttpOnly, Secure e SameSite; refresh rotativo; revogação; CSRF; TLS em produção | T14; compl.: rotação, reuso e CSRF; [ASVS](../testing/ASVS.md) nível 1 e itens aplicáveis do 2 | I1, I2, I7 | EM ANDAMENTO |
+| RNF02 | Isolamento | MVP | todos | Filtro central e FKs compostas; acesso cruzado retorna 404 | T10, T15; teste gerado por endpoint | I1 em diante | VALIDADO |
+| RNF03 | Privacidade | MVP, V2 | todos, study | Sem credenciais ou código proprietário; exportação anonimizada; retenção definida; dados mínimos do participante | T22; revisão manual; compl.: `RetencaoTest` | I6, I7, V2 | EM ANDAMENTO |
+| RNF04 | Desempenho | MVP | API | p95 ≤ 2 s em operações comuns sem IA, 20 usuários concorrentes, ambiente documentado | [k6](../testing/CARGA.md) | I7 | VALIDADO |
 | RNF05 | Reprodutibilidade | MVP | decisionmodel, assessment | Versão, entradas, caminho e resultado persistidos | T01–T09; jqwik | I4, I5 | VALIDADO |
-| RNF06 | Usabilidade | MVP, V2 | frontend | Progresso, ajuda e salvamento | Avaliação heurística (I7); SUS no estudo (V2) | I5, I7, V2 | EM ANDAMENTO |
+| RNF06 | Usabilidade | MVP, V2 | frontend | Progresso, ajuda e salvamento | [Avaliação heurística](../testing/AVALIACAO_HEURISTICA.md) pelos autores, pendente; SUS no estudo (V2) | I5, I7, V2 | EM ANDAMENTO |
 | RNF07 | Acessibilidade | MVP | frontend | WCAG 2.2 AA: teclado, contraste, rótulos e erros | axe, Lighthouse e inspeção manual | I1 em diante | EM ANDAMENTO |
-| RNF08 | Manutenibilidade | MVP | todos | Módulos separados, testes, migrations e OpenAPI | CI e teste de fronteira entre módulos | I1 em diante | EM ANDAMENTO |
-| RNF09 | Resiliência | MVP, V3 | infra, ai | Backup e restauração testados; falha de IA não impede diagnóstico | Ensaio de restauração (I7); T13 (V3) | I7, V3 | NÃO INICIADO |
-| RNF10 | Auditoria | MVP | audit | Autor, data e ação; sem dados sensíveis; somente inserção | T14; compl.: UPDATE e DELETE negados | I1 em diante | EM ANDAMENTO |
+| RNF08 | Manutenibilidade | MVP | todos | Módulos separados, testes, migrations e OpenAPI | CI e teste de fronteira entre módulos | I1 em diante | IMPLEMENTADO |
+| RNF09 | Resiliência | MVP, V3 | infra, ai | Backup e restauração testados; falha de IA não impede diagnóstico | [Ensaio de restauração](../operations/BACKUP.md) (I7), feito; T13 (V3) | I7, V3 | EM ANDAMENTO |
+| RNF10 | Auditoria | MVP | audit | Autor, data e ação; sem dados sensíveis; somente inserção, exceto a limpeza da D10 | T14; compl.: UPDATE e DELETE negados | I1 em diante | VALIDADO |
 | RNF11 | Portabilidade | MVP, V3 | infra, ai | Execução local via Docker Compose; IA substituível por interface | Subida a partir de clone limpo | I1, V3 | EM ANDAMENTO |
 | RNF12 | Qualidade da IA | V3 | ai | Citações verificáveis, abstenção e testes de alucinação, vazamento e injection | T20, T21; QA4–QA6 | V3 | NÃO INICIADO |
-| RNF13 | Segurança web | MVP | web, proxy | Validação no backend; CSP, HSTS, nosniff e Referrer-Policy; CORS restrito; RFC 9457 sem stack trace | Testes de cabeçalho e erro; ZAP | I1, I7 | EM ANDAMENTO |
-| RNF14 | Cadeia de desenvolvimento | MVP | CI | SAST, SCA, segredos e ZAP baseline; falha em achado crítico | Execução do pipeline | I1, I7 | EM ANDAMENTO |
+| RNF13 | Segurança web | MVP | web, proxy | Validação no backend; CSP, HSTS, nosniff e Referrer-Policy; CORS restrito; RFC 9457 sem stack trace | Testes de cabeçalho e erro; [ZAP](../testing/SEGURANCA_DINAMICA.md) | I1, I7 | VALIDADO |
+| RNF14 | Cadeia de desenvolvimento | MVP | CI | SAST, SCA, segredos e ZAP baseline; falha em achado crítico | Execução do pipeline | I1, I7 | IMPLEMENTADO |
 | RNF15 | Integridade | MVP | banco | Conteúdo concluído ou publicado imutável no banco; `@Version` com 409 | T16, T17; RN05 | I3 a I6 | VALIDADO |
 
 ## Regras de negócio (PDF, seção 8)
@@ -89,7 +91,7 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 | T07 | DC5 N; DC7 N; DC8 S; DC1 N; DC6 S | Rearchitect (confirmado, ADR 0001) | RF09 | Unitário | I4 | VALIDADO |
 | T08 | DC5 desconhecido | Pendente, sem estratégia | RF07, RN02 | Unitário, API | I4, I5 | VALIDADO |
 | T09 | Alterar DC5 após responder DC2 | Caminho posterior invalidado | RF07, RN03 | Integração | I5 | VALIDADO |
-| T10 | Recurso de outra organização | 404, sem revelar existência | RF01, RNF02 | Integração | I1 em diante | EM ANDAMENTO |
+| T10 | Recurso de outra organização | 404, sem revelar existência | RF01, RNF02 | Integração | I1 em diante | VALIDADO |
 | T11 | Gestor diverge com justificativa | Original preservada; revisão registrada | RF12, RN05 | Integração | I6 | VALIDADO |
 | T12 | Ciclo, nó inalcançável ou destino inválido | Publicação rejeitada | RF14, RN01 | Unitário, integração | I4 | VALIDADO |
 | T13 | Falha do provedor de IA | Diagnóstico disponível; explicação indisponível | RNF09, RF20 | Integração | V3 | NÃO INICIADO |

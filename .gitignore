@@ -15,3 +15,5 @@ test-results/
 .claude/settings.local.json
 # Planilha do Zenodo (doi:10.5281/zenodo.15062217). Só as dez linhas da QA1 são versionadas, em docs/research/
 /dataset.xlsx
+# Backups contêm dados pessoais
+/backups/

@@ -1,6 +1,6 @@
 # Arquitetura
 
-Estado: incremento 6. Decisões em [docs/decisions](../decisions/).
+Estado: incremento 7. Decisões em [docs/decisions](../decisions/).
 
 ## Contêineres
 
@@ -33,10 +33,12 @@ flowchart TD
   review --> decisionmodel
   review --> audit
   review --> shared
+  retention[retention<br/>limpeza diária] --> audit
+  retention --> shared
   audit --> shared[shared<br/>erros, correlação, organização, paginação]
 ```
 
-`ArquiteturaTest` verifica: `shared` não conhece módulos; `inventory` e `decisionmodel` não conhecem `identity` nem `assessment`; `assessment` e `review` não usam a persistência dos outros módulos; nenhum módulo conhece `review`; `domain` não depende de Spring; o motor só usa a biblioteca padrão do Java; `web` não acessa persistência; não há ciclos.
+`ArquiteturaTest` verifica: `shared` não conhece módulos; `inventory` e `decisionmodel` não conhecem `identity` nem `assessment`; `assessment` e `review` não usam a persistência dos outros módulos; nenhum módulo conhece `review`; `retention` só conhece `audit` e `shared`; `domain` não depende de Spring; o motor só usa a biblioteca padrão do Java; `web` não acessa persistência; não há ciclos.
 
 ## Sessão
 
@@ -154,6 +156,12 @@ flowchart LR
 - **Só inserção.** Revisões e pré-requisitos não mudam. Vale o último registro, e a situação da aprovação é calculada na leitura.
 - **Concorrência.** O gestor informa quantas revisões viu. Se duas chegarem juntas, disputam o mesmo número, e o banco grava só uma.
 - **Relatório.** Uma rota devolve o JSON completo. A página imprimível, o arquivo JSON e a comparação usam essa mesma resposta, sem gerar PDF no servidor (D6).
+
+## Limpeza diária
+
+- **Quando.** A API verifica a cada 15 minutos se falta a limpeza do dia, que vale a partir das 3h. Não depende de a máquina estar ligada nesse horário.
+- **Como.** Para cada organização: define a organização na transação, reserva a trava, apaga por funções do banco, audita e grava `execucao_retencao`. A falha de uma não afeta as outras.
+- **Prazos e regras:** [ADR 0010](../decisions/0010-retencao-e-limpeza.md).
 
 ## Requisição autenticada
 

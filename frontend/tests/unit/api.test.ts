@@ -14,7 +14,7 @@ test('token CSRF trocado durante o envio: repete uma única vez, com o token atu
   let recusas = 1;
   const chamadas = simularApi({
     'POST /api/x': () => {
-      document.cookie = 'XSRF-TOKEN=token-novo';
+      document.cookie = '__Host-XSRF-TOKEN=token-novo; Secure; Path=/';
       return recusas-- > 0 ? problema(403, 'CSRF_INVALIDO') : vazio();
     },
     'POST /api/y': () => problema(403, 'CSRF_INVALIDO'),

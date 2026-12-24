@@ -248,3 +248,67 @@ Depois dessas correções, os links de retorno viraram o botão "Voltar" em toda
 - Desempenho com muitas avaliações e revisões: I7.
 - Leitor de tela e Lighthouse.
 - actionlint não foi repetido, pois o workflow não mudou. CI do GitHub: depende de push.
+
+## Incremento 7, 2026-12-24
+
+Mesmo ambiente. Linha de base do I6: 554 testes do backend, 62 do frontend e 48 do E2E. Tudo foi executado em stacks isoladas, com volumes próprios e dados sintéticos.
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Backend | `./mvnw verify` | 581 testes, 0 falhas |
+| Frontend | `npm run verificar` | Formato, lint, tipos e build sem erros; 64 testes, 0 falhas |
+| E2E e axe | `npm run e2e` | 48 testes (24 em 1280 px e 24 em 375 px), 0 falhas, na versão final |
+| Atualização de um banco do I6 | Retrato das tabelas antes e depois da `V7` | Nenhum dado alterado |
+| Limpeza agendada, na aplicação em execução | Registros vencidos plantados por SQL | Rodou sozinha cerca de 1 min após iniciar. Na organização com dados vencidos, removeu 3 auditorias, 1 sessão e 1 sistema; na outra, nada. Manteve o registro de 364 dias e um sistema avaliado, excluído há 200 dias |
+| Carga (RNF04) | k6 2.4.0, 20 usuários, 2 min | p95 de 37 ms; 0 respostas incorretas. [Detalhes](CARGA.md) |
+| Carga na versão final | k6 2.4.0, 20 usuários, 40 s | p95 de 46 ms; 0 respostas incorretas |
+| Backup e restauração (RNF09) | `scripts/backup.sh`, `scripts/restaurar.sh` | Ver abaixo |
+| ZAP baseline, na versão final | `zap-baseline.py` com `infra/zap/baseline.conf` | 0 alertas além dos já analisados. [Detalhes](SEGURANCA_DINAMICA.md) |
+| ZAP ativo na API, autenticado | `zap-api-scan.py` | 0 alertas altos ou médios, antes das correções |
+| ASVS 5.0.0 | [Checklist](ASVS.md) | Nível 1: 44 atendidos, 20 não se aplicam, 3 dependem da implantação, 3 pendentes |
+| Acessibilidade | Lighthouse 13.9.1, 16 telas | 100 em todas. [Detalhes](AVALIACAO_HEURISTICA.md#acessibilidade-automatizada-rnf07) |
+| Imagens do backend e do frontend | Trivy 0.77.0, HIGH e CRITICAL | 0 nas duas |
+| Dependências e configuração | Trivy 0.77.0, modo `fs`, HIGH e CRITICAL | 0 |
+| Segredos | gitleaks 8.30.1, modo `dir` | Nenhum encontrado |
+| Workflow | actionlint 1.7.12 | Sem erros |
+| Log da API durante o E2E e a carga | Busca por e-mail, texto livre, senha e cookie | Nenhuma ocorrência |
+
+### Ensaio de restauração
+
+Banco de origem com 17 tabelas e cerca de 80 mil linhas. Backup de 3,2 MB, em 2 s. Restauração em um projeto novo do Compose, com volume vazio, em 16 s, incluindo a criação do banco.
+
+- As 17 tabelas têm a mesma contagem e o mesmo hash de conteúdo.
+- Permissões, políticas de RLS, triggers, funções, restrições e índices são iguais: 510 itens, após normalizar a forma como o PostgreSQL escreve 18 restrições CHECK.
+- A aplicação subiu sobre o banco restaurado, sem migration a aplicar, aceitou login e devolveu o mesmo relatório.
+- A segunda tentativa, sobre o banco já preenchido, foi recusada sem alterar nada.
+
+### Sabotagem controlada
+
+| Proteção removida em cópia temporária | Resultado |
+|---|---|
+| Banco: prazos mínimos, triggers da auditoria, RLS e triggers do registro, condição de avaliação, prazo da família da sessão | 14 falhas em `EsquemaTest` e `RetencaoTest` |
+| Aplicação: trava, tratamento de falha por organização, mínimos da configuração, destino de dependência | 7 falhas em `RetencaoTest` |
+| Horário da limpeza | 1 falha em `RetencaoTest` |
+| Uma vez por dia, prazo com um dia a mais, auditoria do sistema apagado | 6 falhas em `RetencaoTest`, após a correção 6 |
+| Violação de CSP, com a versão anterior da interface | E2E falhou, como esperado |
+
+### Defeitos encontrados e corrigidos
+
+1. **HTTP 500 em consulta malformada**, como `?=`. Encontrado pelo ZAP. Agora é 400.
+2. **E-mail aceito no cadastro e recusado no envio.** Encontrado pelo ZAP. O convite nunca chegaria.
+3. **Sessão anterior continuava válida** após novo login no mesmo navegador. Encontrado no ASVS 7.2.4.
+4. **Dados da organização permaneciam na memória da página** quando a sessão expirava. Encontrado no ASVS 14.3.1.
+5. **Violação de CSP em todas as telas**, causada pela biblioteca de validação e invisível no console. Encontrada pelo Lighthouse.
+6. **Testes da retenção com folga:** não detectavam repetição no mesmo dia nem prazo com um dia a mais. Agora usam o limite exato. Encontrado na sabotagem.
+7. **Teste E2E dependente da quantidade de usuários:** procurava uma pessoa só na primeira página da lista. Falhou com a massa da carga; agora abre o endereço dela.
+8. **Cabeçalhos e cookies:** prefixos `__Host-` e `__Secure-`, `charset`, HSTS nos arquivos estáticos e isolamento entre origens. O HSTS da página era enviado também em HTTP.
+
+### Não verificado
+
+- **Avaliação heurística pelos autores**, exigida pelo RNF06. O roteiro está pronto.
+- **Pipeline no GitHub** com o ZAP: depende de push.
+- **Causa de uma demora de cerca de 8 s**, ocorrida uma vez no E2E e não reproduzida. Ver [carga](CARGA.md#limites-do-resultado).
+- Varredura ativa do ZAP depois das correções.
+- HTTPS real, com proxy e certificado. O HSTS foi conferido simulando o cabeçalho do proxy.
+- Restauração com volume de dados de produção e recuperação para um instante específico.
+- Leitor de tela e outros navegadores além do Chromium.

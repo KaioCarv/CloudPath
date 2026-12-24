@@ -23,6 +23,16 @@ public class CorrelacaoFilter extends OncePerRequestFilter {
         return MDC.get(CHAVE);
     }
 
+    /** Para tarefa que não nasce de uma requisição, como a limpeza agendada. */
+    public static void comNovaCorrelacao(Runnable tarefa) {
+        MDC.put(CHAVE, UUID.randomUUID().toString());
+        try {
+            tarefa.run();
+        } finally {
+            MDC.remove(CHAVE);
+        }
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse resp, FilterChain cadeia)
             throws ServletException, IOException {

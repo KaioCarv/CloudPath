@@ -39,19 +39,22 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Usuários")
 class UsuarioController {
 
-    /** Somente ASCII sem espaços, para que a forma em minúsculas seja a mesma na aplicação e no banco. */
-    private static final String ASCII_VISIVEL = "[\\x21-\\x7e]+";
+    /**
+     * Só o que o envio de e-mail também aceita: sem aspas, comentários ou domínio entre colchetes. Restrito a ASCII, para
+     * que a forma em minúsculas seja a mesma na aplicação e no banco.
+     */
+    private static final String ENDERECO = "[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*";
 
     record NovoUsuarioRequisicao(
             @NotNull @Size(max = 160) @Pattern(regexp = Texto.OBRIGATORIO, message = Texto.MENSAGEM_OBRIGATORIO)
                     String nome,
-            @NotNull @Email(regexp = ASCII_VISIVEL) @Size(max = 254) String email,
+            @NotNull @Email(regexp = ENDERECO) @Size(max = 254) String email,
             @NotEmpty Set<@NotNull Perfil> perfis) {}
 
     record AlteracaoRequisicao(
             @NotNull Long versao,
             @Size(max = 160) @Pattern(regexp = Texto.OBRIGATORIO, message = Texto.MENSAGEM_OBRIGATORIO) String nome,
-            @Email(regexp = ASCII_VISIVEL) @Size(max = 254) String email,
+            @Email(regexp = ENDERECO) @Size(max = 254) String email,
             @Size(min = 1) Set<@NotNull Perfil> perfis,
             Boolean ativo) {}
 

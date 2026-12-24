@@ -21,6 +21,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /** RF01 e RNF01. */
@@ -38,11 +39,11 @@ class AutenticacaoTest extends TesteDeApi {
         var resposta = tentarLogin(pessoa.email().toUpperCase(), Banco.SENHA, origemUnica());
         assertThat(resposta.getStatus()).isEqualTo(204);
         assertThat(resposta.getHeaders("Set-Cookie"))
-                .filteredOn(c -> c.startsWith("cp_"))
+                .filteredOn(c -> c.startsWith("__Secure-cp_"))
                 .hasSize(2)
                 .allSatisfy(c -> assertThat(c).contains("HttpOnly", "Secure", "SameSite=Strict"))
-                .anySatisfy(c -> assertThat(c).startsWith("cp_acesso=").contains("Path=/api;", "Max-Age=600"))
-                .anySatisfy(c -> assertThat(c).startsWith("cp_renovacao=").contains("Path=/api/auth;"));
+                .anySatisfy(c -> assertThat(c).startsWith("__Secure-cp_acesso=").contains("Path=/api;", "Max-Age=600"))
+                .anySatisfy(c -> assertThat(c).startsWith("__Secure-cp_renovacao=").contains("Path=/api/auth;"));
 
         mvc.perform(get("/api/auth/me").cookie(sessao(resposta).acesso()))
                 .andExpect(status().isOk())
@@ -80,7 +81,7 @@ class AutenticacaoTest extends TesteDeApi {
         for (var r : respostas) {
             assertThat(r.getStatus()).isEqualTo(401);
             assertThat(r.getContentAsString()).contains("CREDENCIAIS_INVALIDAS");
-            assertThat(r.getCookie("cp_acesso")).isNull();
+            assertThat(r.getCookie("__Secure-cp_acesso")).isNull();
             assertThat(semCorrelacao(r)).isEqualTo(semCorrelacao(respostas.getFirst()));
         }
     }
@@ -167,19 +168,19 @@ class AutenticacaoTest extends TesteDeApi {
     @Test
     void renovacaoRecusadaNaoAlteraCookies() throws Exception {
         var semCookie = mvc.perform(comCsrf(post("/api/auth/refresh"))).andReturn().getResponse();
-        var comTokenInvalido = renovar(new Cookie("cp_renovacao", "inventado"));
+        var comTokenInvalido = renovar(new Cookie("__Secure-cp_renovacao", "inventado"));
         for (var r : List.of(semCookie, comTokenInvalido)) {
             assertThat(r.getStatus()).isEqualTo(401);
-            assertThat(r.getHeaders("Set-Cookie")).noneMatch(c -> c.startsWith("cp_"));
+            assertThat(r.getHeaders("Set-Cookie")).noneMatch(c -> c.startsWith("__Secure-cp_"));
         }
     }
 
     @Test
     void tiposDeTokenNaoSaoIntercambiaveis() throws Exception {
         var s = entrar(pessoa);
-        assertThat(statusAtual(new Cookie("cp_acesso", s.renovacao().getValue()))).isEqualTo(401);
-        assertThat(renovar(new Cookie("cp_renovacao", s.acesso().getValue())).getStatus()).isEqualTo(401);
-        assertThat(renovar(new Cookie("cp_renovacao", "inventado")).getStatus()).isEqualTo(401);
+        assertThat(statusAtual(new Cookie("__Secure-cp_acesso", s.renovacao().getValue()))).isEqualTo(401);
+        assertThat(renovar(new Cookie("__Secure-cp_renovacao", s.acesso().getValue())).getStatus()).isEqualTo(401);
+        assertThat(renovar(new Cookie("__Secure-cp_renovacao", "inventado")).getStatus()).isEqualTo(401);
     }
 
     @Test
@@ -199,12 +200,27 @@ class AutenticacaoTest extends TesteDeApi {
         var resposta = mvc.perform(comCsrf(post("/api/auth/logout")).cookie(s.acesso(), s.renovacao()))
                 .andReturn().getResponse();
         assertThat(resposta.getStatus()).isEqualTo(204);
-        assertThat(resposta.getCookie("cp_acesso").getMaxAge()).isZero();
+        assertThat(resposta.getCookie("__Secure-cp_acesso").getMaxAge()).isZero();
         assertThat(statusAtual(s.acesso())).isEqualTo(401);
         assertThat(renovar(s.renovacao()).getStatus()).isEqualTo(401);
         mvc.perform(comCsrf(post("/api/auth/logout")).cookie(s.renovacao())).andExpect(status().isNoContent());
         assertThat(Banco.acoesAuditadas(pessoa.organizacaoId()))
                 .containsExactly("LOGIN_REALIZADO", "LOGOUT_REALIZADO");
+    }
+
+    @Test
+    void RNF01_novoLoginNoMesmoNavegadorEncerraASessaoAnterior() throws Exception {
+        var s = entrar(pessoa);
+        String credenciais = "{\"email\":\"" + pessoa.email() + "\",\"senha\":\"%s\"}";
+        assertThat(enviar(HttpMethod.POST, "/api/auth/login", credenciais.formatted("incorreta"), s.acesso(), s.renovacao())
+                .getStatus()).isEqualTo(401);
+        assertThat(statusAtual(s.acesso())).as("login recusado não encerra a sessão").isEqualTo(200);
+
+        var nova = sessao(enviar(HttpMethod.POST, "/api/auth/login", credenciais.formatted(Banco.SENHA),
+                s.acesso(), s.renovacao()));
+        assertThat(statusAtual(nova.acesso())).isEqualTo(200);
+        assertThat(statusAtual(s.acesso())).isEqualTo(401);
+        assertThat(renovar(s.renovacao()).getStatus()).isEqualTo(401);
     }
 
     @Test

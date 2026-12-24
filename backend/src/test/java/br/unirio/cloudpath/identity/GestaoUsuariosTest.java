@@ -88,7 +88,8 @@ class GestaoUsuariosTest extends TesteDeApi {
         for (String nome : List.of("com\\nquebra", "\\u2003", "x".repeat(161))) {
             assertThat(criar(nome, "a@exemplo.test").getStatus()).as(nome).isEqualTo(400);
         }
-        for (String email : List.of("ação@exemplo.test", "a@exemplo.test, b@exemplo.test")) {
+        for (String email : List.of("ação@exemplo.test", "a@exemplo.test, b@exemplo.test", "a@exemplo.test'", "a@[127.0.0.1]",
+                "(comentario)a@exemplo.test", "zj{@5885*7891}zj")) {
             assertThat(criar("Nome", email).getStatus()).as(email).isEqualTo(400);
         }
         UUID id = Banco.pessoa(org, Perfil.ANALISTA).id();

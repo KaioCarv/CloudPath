@@ -1,6 +1,6 @@
 # Plano de implementação do CloudPath
 
-- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores. I4 autorizado em 2026-12-24, com D1 aprovada. I5 autorizado em 2026-12-24, com D4 aprovada. I6 autorizado em 2026-12-24, com D3 e D6 aprovadas
+- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores. I4 autorizado em 2026-12-24, com D1 aprovada. I5 autorizado em 2026-12-24, com D4 aprovada. I6 autorizado em 2026-12-24, com D3 e D6 aprovadas. I7 autorizado em 2026-12-24, com D10 definida pelos autores. O aceite do MVP cabe aos autores
 - **Data:** 2026-12-22
 - **Base:** PDF v0.3, Prompt Mestre e [ADR 0001](decisions/0001-dc6-rearchitect-refactor.md)
 - **Requisitos e testes:** [matriz de rastreabilidade](specification/RASTREABILIDADE.md)
@@ -43,7 +43,7 @@ O diretório contém apenas o PDF e o Prompt Mestre. Não há código, Git, `CLA
 | L17 | A matriz não cobre riscos, planos, dashboard, CSV e fontes de IA | D8. Até lá, acesso negado |
 | L18 | Participantes do estudo não são usuários, e nada diz como operam a ferramenta | D9 |
 | L19 | "Exportar (autorizado)" não define quem autoriza | D9 |
-| L20 | Prazos de retenção não definidos | D10 |
+| L20 | Prazos de retenção não definidos | D10, decidida ([ADR 0010](decisions/0010-retencao-e-limpeza.md)) |
 | L21 | O PDF não define os valores de ambiente, criticidade e tipos, nem quais campos do ativo são obrigatórios | D13 |
 | L22 | Não está dito o que ocorre ao excluir um ativo do qual outros dependem | D13. A exclusão é recusada (409), com a lista dos dependentes |
 | L23 | `versao`, em `tecnologia_sistema`, colide com o controle de concorrência | Versão da tecnologia chama-se `versao_tecnologia`; `versao` é sempre o controle otimista |
@@ -115,6 +115,7 @@ O Prompt Mestre cita JUnit 5; o Spring Boot 4.2 usa JUnit 6, com a mesma API Jup
 | 0007 | Pré-requisitos de aprovação (D3) | |
 | 0008 | Versões da stack | |
 | 0009 | Senha por link de uso único (D7) | Senha provisória criada pelo administrador: seria conhecida por terceiro |
+| 0010 | Retenção e limpeza diária (D10) | `pg_cron` ou agendador externo: outro serviço para operar |
 
 **Cuidados com RLS (0003):**
 
@@ -172,6 +173,7 @@ Acréscimos ao PDF:
 | `avaliacao` | `restricao_conhecida` (SIM, NAO, NAO_VERIFICADA), `restricao_descricao` | L2, L34 |
 | `pre_requisito_aprovacao` | tipo, descrição, evidência, responsável, data. Só inserção. A situação é derivada: há registro ou não | L2, L3, L36 |
 | `revisao` | `numero`, em sequência por recomendação; impede que duas revisões simultâneas se sobreponham | L33 |
+| `execucao_retencao` | organização, dia, situação, prazos aplicados e quantidades removidas | D10; registro da limpeza |
 | `modelo_decisao` | `identificador`, `descricao`, `modelo_base_id`; `organizacao_id` nulo no modelo global | D1, L24, L26 |
 | Tabelas filhas | `organizacao_id` e FK composta; em `no_decisao` e `transicao`, a organização é a do modelo (ADR 0006) | RLS e isolamento em todos os níveis |
 | `sistema`, `no_decisao`, `avaliacao` | UNIQUE de apoio às FKs compostas | Exigido pelo PostgreSQL |
@@ -433,6 +435,39 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 
 **Fora do I6:** consulta da auditoria pela interface. A rota `GET /api/auditoria`, da seção 5, não consta do PDF nem foi atribuída a um incremento; a trilha é gravada desde o I1.
 
+### 8.7 Sétimo incremento (I7)
+
+**Fatia:** o MVP passa a apagar o que venceu, com registro, e tem desempenho, segurança e restauração verificados com evidência.
+
+1. D10: migration `V7`, módulo `retention` e agendamento.
+2. [Carga](testing/CARGA.md) com k6 e massa sintética.
+3. [ZAP](testing/SEGURANCA_DINAMICA.md), também no CI, e [checklist ASVS](testing/ASVS.md), com correção do que foi encontrado.
+4. Scripts de [backup e restauração](operations/BACKUP.md), com ensaio em banco novo.
+5. [Roteiro da avaliação heurística](testing/AVALIACAO_HEURISTICA.md), inspeção preliminar e Lighthouse.
+
+**Aceite do I7**, verificado em 2026-12-24 ([resultados](testing/RESULTADOS.md))
+
+- [x] Limpeza diária automática, com prazos configuráveis, registro e isolamento entre organizações.
+- [x] Sistema com avaliação permanece arquivado, inclusive com rascunho.
+- [x] p95 de até 2 s com 20 usuários simultâneos (RNF04).
+- [x] Nenhum alerta alto ou médio no ZAP (RNF13).
+- [x] Backup restaurado em banco novo, com dados iguais e a aplicação funcionando sobre ele (RNF09).
+- [x] Checklist ASVS do nível 1 preenchido, com três pendências que exigem decisão.
+- [ ] Avaliação heurística pelos autores (RNF06).
+- [ ] Execução do pipeline com o ZAP no GitHub, após o push (RNF14).
+
+**Fora do I7:** `GET /api/auditoria` (seção 5), que não consta do PDF e segue sem incremento; troca de senha com a sessão aberta, que é pendência do ASVS 6.2.3.
+
+**Pendências para os autores**
+
+| Assunto | Proposta |
+|---|---|
+| ASVS 6.2.3: troca de senha com a senha atual | Aceitar como exceção no MVP, pois o link por e-mail cobre o caso, ou autorizar a tela |
+| ASVS 15.1.1: prazo para corrigir dependência vulnerável | Crítica, antes da próxima entrega; alta, 30 dias; demais, 90 dias |
+| Links de senha vencidos | Apagar 30 dias após o vencimento, na mesma rotina |
+| Guarda dos backups | Até 90 dias, para que dados apagados não permaneçam indefinidamente neles |
+| `GET /api/auditoria` | Retirar do MVP ou definir o incremento |
+
 ## 9. Decisões da dupla
 
 | # | Decisão | Recomendação | Prazo |
@@ -446,7 +481,7 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 | **D4** | Quem edita uma avaliação | **Aprovada em 2026-12-24:** só o autor responde e conclui; os demais perfis com acesso consultam | Decidida |
 | **D3** | Aprovação com RN06 e RN07 | **Aprovada em 2026-12-24.** Ver abaixo ([ADR 0007](decisions/0007-pre-requisitos-de-aprovacao.md)) | Decidida |
 | **D6** | Formato do relatório | **Aprovada em 2026-12-24:** página imprimível, salva em PDF pelo navegador, além do JSON | Decidida |
-| D10 | Retenção de auditoria, sessões e ativos excluídos | Definir com o orientador | Antes do I7 |
+| **D10** | Retenção de auditoria, sessões e ativos excluídos | **Definida pelos autores em 2026-12-24:** 365 dias para auditoria, 30 para sessões expiradas ou revogadas e 90 para sistemas excluídos sem avaliação. Sistema com avaliação permanece arquivado ([ADR 0010](decisions/0010-retencao-e-limpeza.md)) | Decidida |
 | D8 | Permissões da V2 e da V3 | Definir por função; negar até lá | Antes da V2 |
 | D9 | Operação do estudo e autorização da exportação | Definir no protocolo | Antes da V2 |
 | D2 | IA: fornecedor, custo, envio de dados e direitos de uso | Adiar | Antes da V3 |

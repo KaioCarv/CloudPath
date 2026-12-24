@@ -7,8 +7,14 @@ import {
   verificarAcessibilidade,
 } from './suporte';
 
-test.beforeEach(({ page }) => {
-  // Violação de CSP ou erro de script não pode passar despercebido.
+test.beforeEach(async ({ page }) => {
+  // Violação de CSP ou erro de script não pode passar despercebido. O navegador não escreve no console o eval bloqueado
+  // que a própria biblioteca captura.
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      console.error(`Content Security Policy: ${e.violatedDirective} ${e.blockedURI}`);
+    });
+  });
   page.on('pageerror', (erro) => {
     throw erro;
   });
@@ -76,7 +82,7 @@ test('RNF01: sessão continua após expirar o acesso e cookies não são legíve
 }) => {
   await entrar(page, 'gestor@aurora.test');
   expect(await page.evaluate(() => document.cookie)).not.toContain('cp_');
-  await page.context().clearCookies({ name: 'cp_acesso' });
+  await page.context().clearCookies({ name: '__Secure-cp_acesso' });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Inventário' })).toBeVisible();
 });
@@ -85,7 +91,7 @@ test('RNF01: duas abas renovam a sessão ao mesmo tempo sem encerrá-la', async 
   await entrar(page, 'pesquisador@aurora.test');
   const outra = await page.context().newPage();
   await outra.goto('/conta');
-  await page.context().clearCookies({ name: 'cp_acesso' });
+  await page.context().clearCookies({ name: '__Secure-cp_acesso' });
   await Promise.all([page.reload(), outra.reload()]);
   await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();
   await expect(outra.getByRole('heading', { name: 'Minha conta' })).toBeVisible();

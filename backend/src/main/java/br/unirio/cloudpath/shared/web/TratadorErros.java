@@ -2,6 +2,7 @@ package br.unirio.cloudpath.shared.web;
 
 import br.unirio.cloudpath.shared.web.Problemas.CampoInvalido;
 import java.util.List;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -42,6 +43,13 @@ class TratadorErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<Object> negada(AccessDeniedException e) {
         return resposta(CodigoErro.ACESSO_NEGADO, List.of(), new HttpHeaders(), CodigoErro.ACESSO_NEGADO.status());
+    }
+
+    /** Consulta malformada, como "?=". O Tomcat só a recusa quando o parâmetro é lido, já dentro do controller. */
+    @ExceptionHandler(InvalidParameterException.class)
+    ResponseEntity<Object> parametroMalformado(InvalidParameterException e) {
+        var codigo = CodigoErro.REQUISICAO_INVALIDA;
+        return resposta(codigo, List.of(), new HttpHeaders(), codigo.status());
     }
 
     @ExceptionHandler(Exception.class)

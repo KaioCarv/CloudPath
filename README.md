@@ -6,7 +6,7 @@ O CloudPath recomenda uma estratégia por meio de uma árvore de decisão determ
 
 ## Estado atual
 
-**Incremento 6 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, modelos de decisão versionados, avaliação com questionário adaptativo, recomendação, revisão do gestor, comparação entre avaliações, relatório e auditoria. **Falta** a consolidação do MVP (I7): carga, ZAP, ASVS, ensaio de restauração e avaliação heurística. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
+**MVP implementado (7 de 7 incrementos), aguardando o aceite dos autores.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, modelos de decisão versionados, avaliação com questionário adaptativo, recomendação, revisão do gestor, comparação entre avaliações, relatório, auditoria e limpeza diária por prazo de retenção. **Falta** a avaliação heurística, que cabe aos autores, e há [pendências para decidir](docs/PLANO.md#87-sétimo-incremento-i7). Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
 
 ## Executar
 
@@ -55,6 +55,18 @@ O Compose já aponta para o Mailpit. Em outro ambiente, defina na API:
 | `CLOUDPATH_EMAIL_REMETENTE` | Ex.: `CloudPath <nao-responda@exemplo.org>`. Obrigatória |
 | `CLOUDPATH_URL_PUBLICA` | Endereço da interface, usado nos links. Obrigatória |
 
+## Retenção de dados
+
+Uma vez por dia, a partir das 3h de Brasília, a API apaga o que venceu e registra o que fez em `execucao_retencao`. Se estava desligada, limpa cerca de um minuto depois de iniciar. Sistemas com avaliação nunca são apagados. Regras no [ADR 0010](docs/decisions/0010-retencao-e-limpeza.md).
+
+| Variável | Padrão | Mínimo |
+|---|---|---|
+| `CLOUDPATH_RETENCAO_AUDITORIA_DIAS` | 365 | 30 |
+| `CLOUDPATH_RETENCAO_SESSAO_DIAS` | 30, após expirar ou ser revogada | 1 |
+| `CLOUDPATH_RETENCAO_SISTEMA_DIAS` | 90, após a exclusão | 7 |
+| `CLOUDPATH_RETENCAO_HORARIO` | `03:00` | n/a |
+| `CLOUDPATH_RETENCAO_HABILITADA` | `true` | n/a |
+
 ## Documentação
 
 - [Arquitetura](docs/architecture/ARQUITETURA.md), [dados](docs/architecture/DADOS.md) e [segurança](docs/architecture/SEGURANCA.md)
@@ -62,7 +74,8 @@ O Compose já aponta para o Mailpit. Em outro ambiente, defina na API:
 - [Contrato OpenAPI](docs/api/openapi.json) e [erros](docs/api/ERROS.md)
 - [Design system](docs/design-system/DESIGN_SYSTEM.md)
 - [QA1: fidelidade ao estudo de origem](docs/research/QA1_FIDELIDADE.md)
-- [Plano de testes](docs/testing/PLANO_DE_TESTES.md) e [resultados](docs/testing/RESULTADOS.md)
+- [Backup e restauração](docs/operations/BACKUP.md)
+- [Plano de testes](docs/testing/PLANO_DE_TESTES.md), [resultados](docs/testing/RESULTADOS.md), [carga](docs/testing/CARGA.md), [ZAP](docs/testing/SEGURANCA_DINAMICA.md), [ASVS](docs/testing/ASVS.md) e [avaliação heurística](docs/testing/AVALIACAO_HEURISTICA.md)
 
 ## Problemas comuns
 
@@ -79,4 +92,5 @@ O Compose já aponta para o Mailpit. Em outro ambiente, defina na API:
 
 - O Compose é só para uso local: não há TLS nem configuração de produção.
 - Os limites de login e de pedidos de senha ficam em memória, para uma única instância.
-- Sessões e links de senha expirados ainda não são removidos do banco (decisão D10, retenção).
+- Links de senha vencidos permanecem no banco, só como hash. A retenção decidida não os inclui.
+- O backup é manual e não tem prazo de guarda definido.

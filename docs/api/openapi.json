@@ -1518,7 +1518,7 @@
     "/api/auth/csrf" : {
       "get" : {
         "tags" : [ "Autenticação" ],
-        "summary" : "Emite o cookie XSRF-TOKEN, exigido no cabeçalho X-XSRF-TOKEN em toda escrita",
+        "summary" : "Emite o cookie __Host-XSRF-TOKEN, exigido no cabeçalho X-XSRF-TOKEN em toda escrita",
         "operationId" : "csrf",
         "responses" : {
           "204" : {

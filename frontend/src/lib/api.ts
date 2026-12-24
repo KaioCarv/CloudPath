@@ -30,7 +30,7 @@ export const semSessao = (erro: unknown) =>
 
 type Metodo = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
-const lerTokenCsrf = () => /(?:^|;\s*)XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1];
+const lerTokenCsrf = () => /(?:^|;\s*)__Host-XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1];
 
 async function chamar(metodo: Metodo, caminho: string, corpo?: unknown): Promise<Response> {
   const resposta = await enviar(metodo, caminho, corpo);

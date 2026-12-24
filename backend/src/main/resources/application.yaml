@@ -90,6 +90,14 @@ cloudpath:
     janela: 15m
     solicitacoes-por-conta: 3
     solicitacoes-por-origem: 20
+  # Limpeza diária (D10). Prazos em dias; os mínimos são 30, 1 e 7.
+  retencao:
+    habilitada: ${CLOUDPATH_RETENCAO_HABILITADA:true}
+    horario: ${CLOUDPATH_RETENCAO_HORARIO:03:00}
+    fuso: ${CLOUDPATH_RETENCAO_FUSO:America/Sao_Paulo}
+    auditoria-dias: ${CLOUDPATH_RETENCAO_AUDITORIA_DIAS:365}
+    sessao-dias: ${CLOUDPATH_RETENCAO_SESSAO_DIAS:30}
+    sistema-excluido-dias: ${CLOUDPATH_RETENCAO_SISTEMA_DIAS:90}
   email:
     remetente: ${CLOUDPATH_EMAIL_REMETENTE}
     # Endereço público da interface, usado nos links. Nunca derivado da requisição.

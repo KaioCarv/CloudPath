@@ -35,6 +35,8 @@ public final class Banco {
         System.setProperty("CLOUDPATH_DB_URL", url());
         System.setProperty("CLOUDPATH_DB_OWNER_SENHA", SENHA_OWNER);
         System.setProperty("CLOUDPATH_DB_APP_SENHA", SENHA_APP);
+        // A limpeza agendada agiria sobre os dados de outros testes. RetencaoTest a chama diretamente.
+        System.setProperty("CLOUDPATH_RETENCAO_HABILITADA", "false");
     }
 
     public record Pessoa(UUID id, UUID organizacaoId, String email) {}

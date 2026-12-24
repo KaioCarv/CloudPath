@@ -23,7 +23,7 @@ class ArquiteturaTest {
         noClasses().that().resideInAPackage(RAIZ + ".shared..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         RAIZ + ".identity..", RAIZ + ".inventory..", RAIZ + ".decisionmodel..",
-                        RAIZ + ".assessment..", RAIZ + ".review..", RAIZ + ".audit..")
+                        RAIZ + ".assessment..", RAIZ + ".review..", RAIZ + ".audit..", RAIZ + ".retention..")
                 .check(CLASSES);
     }
 
@@ -80,6 +80,19 @@ class ArquiteturaTest {
                 .should().dependOnClassesThat().resideInAnyPackage(
                         RAIZ + ".identity..", RAIZ + ".assessment.infrastructure..", RAIZ + ".inventory.infrastructure..",
                         RAIZ + ".decisionmodel.infrastructure..")
+                .check(CLASSES);
+    }
+
+    /** A limpeza apaga por funções do banco: não usa os outros módulos nem é usada por eles. */
+    @Test
+    void retencaoSoConheceAuditoria() {
+        noClasses().that().resideOutsideOfPackage(RAIZ + ".retention..")
+                .should().dependOnClassesThat().resideInAPackage(RAIZ + ".retention..")
+                .check(CLASSES);
+        noClasses().that().resideInAPackage(RAIZ + ".retention..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        RAIZ + ".identity..", RAIZ + ".inventory..", RAIZ + ".decisionmodel..", RAIZ + ".assessment..",
+                        RAIZ + ".review..")
                 .check(CLASSES);
     }
 

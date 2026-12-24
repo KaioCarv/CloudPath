@@ -40,7 +40,7 @@ public abstract class TesteDeApi {
     public record Sessao(Cookie acesso, Cookie renovacao) {}
 
     protected Cookie csrf() throws Exception {
-        var cookie = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        var cookie = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("__Host-XSRF-TOKEN");
         assertThat(cookie).isNotNull();
         return cookie;
     }
@@ -82,7 +82,7 @@ public abstract class TesteDeApi {
     }
 
     protected static Sessao sessao(MockHttpServletResponse resposta) {
-        return new Sessao(resposta.getCookie("cp_acesso"), resposta.getCookie("cp_renovacao"));
+        return new Sessao(resposta.getCookie("__Secure-cp_acesso"), resposta.getCookie("__Secure-cp_renovacao"));
     }
 
     protected static List<Integer> simultaneos(

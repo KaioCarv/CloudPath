@@ -6,8 +6,10 @@
 | Integração | Spring, Testcontainers, PostgreSQL 18, Mailpit | API, permissões e garantias por SQL direto |
 | Componente | Vitest, Testing Library | Estados de tela e cliente da API |
 | E2E | Playwright, axe | Fluxos reais em 1280 px e 375 px |
-| Segurança | Trivy, gitleaks, CodeQL; ZAP no I7 | Dependências, segredos, código |
-| Carga | k6 no I7 | RNF04 |
+| Segurança | Trivy, gitleaks, CodeQL, [ZAP](SEGURANCA_DINAMICA.md), [ASVS](ASVS.md) | Dependências, segredos, código, aplicação em execução |
+| Carga | [k6](CARGA.md) | RNF04 |
+| Restauração | [Scripts de backup](../operations/BACKUP.md) | RNF09 |
+| Usabilidade | [Avaliação heurística](AVALIACAO_HEURISTICA.md), Lighthouse | RNF06, RNF07 |
 
 ## Regras
 

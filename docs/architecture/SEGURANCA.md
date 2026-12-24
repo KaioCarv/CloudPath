@@ -1,6 +1,6 @@
 # Segurança
 
-Estado: incremento 6. O checklist ASVS completo e o ZAP pertencem ao I7.
+Estado: incremento 7. Ver também o [checklist ASVS](../testing/ASVS.md) e a [varredura com o ZAP](../testing/SEGURANCA_DINAMICA.md).
 
 | Ameaça | Controle | Evidência |
 |---|---|---|
@@ -27,10 +27,12 @@ Estado: incremento 6. O checklist ASVS completo e o ZAP pertencem ao I7.
 | Sessão que sobrevive à troca de senha ou à desativação | Revogação na mesma transação, com bloqueio da linha do usuário | `loginComSenhaTrocada...`, `RF23_desativacao...` |
 | Organização sem administrador | Contagem serializada por organização | `administradoresNaoSeDesativam...` |
 | Tomada de conta por administrador | Não vê nem define senha; não gera link para quem já tem senha; troca de e-mail é auditada e avisada ao endereço anterior | `GestaoUsuariosTest` |
-| Roubo de token | `HttpOnly`, `Secure`, `Strict`; só hash no banco; detecção de reuso após 10 s | `AutenticacaoTest` |
-| CSRF | Token em toda escrita, inclusive login | `escritaSemCsrfERejeitada` |
+| Roubo de token | `HttpOnly`, `Secure`, `Strict`, prefixo `__Secure-`; só hash no banco; detecção de reuso após 10 s | `AutenticacaoTest` |
+| CSRF | Token em toda escrita, inclusive login; cookie `__Host-` | `escritaSemCsrfERejeitada` |
+| Sessão esquecida ao entrar de novo ou expirar | O novo login encerra a anterior; a interface apaga da memória os dados da organização | `RNF01_novoLoginNoMesmoNavegador...`, `cliente.test.ts` |
 | XSS | CSP sem `unsafe-inline`, React, cookies ilegíveis ao script | E2E |
-| Alteração da auditoria | Trigger e privilégio | `auditoriaAceitaSomenteInsercao` |
+| Alteração da auditoria | Triggers e privilégio. Só a limpeza apaga, e nunca registro com menos de 30 dias | `auditoriaAceitaSomenteInsercao`, `D10_auditoriaSoSaiPelaLimpeza...` |
+| Limpeza apagar demais, por configuração errada ou em outra organização | Prazos mínimos na API e no banco; RLS | `D10_bancoRecusaPrazo...`, `T10_limpezaNaoAlcanca...` |
 | Vazamento em erro ou log | RFC 9457 sem detalhes; auditoria só com identificadores | `SegurancaWebTest`, `TratadorErrosTest` |
 | Dependência vulnerável | Trivy, CodeQL, gitleaks e Dependabot | `RESULTADOS.md` |
 
@@ -40,10 +42,12 @@ Estado: incremento 6. O checklist ASVS completo e o ZAP pertencem ao I7.
 - **Troca de e-mail pelo administrador:** quem troca o e-mail de alguém por um que controla pode pedir a redefinição. O controle é detectivo: auditoria e aviso ao endereço anterior.
 - **E-mail único global:** ao cadastrar, o administrador recebe 409 se o e-mail existir em outra organização. Decorre de L8, do plano.
 - **Logins simultâneos:** a tentativa é reservada antes de conferir a senha. Mais de 5 logins corretos ao mesmo tempo, com a mesma conta e origem, recebem 429.
-- **Mailpit 1.35.1:** a imagem traz a CVE-2026-124747 (HIGH, `wget` do BusyBox), sem correção na versão mais recente da imagem. É usada só no ambiente local, sem root, e o `wget` não é executado. Rever até o I7.
+- **Mailpit 1.35.1:** a imagem traz a CVE-2026-124747 (HIGH, `wget` do BusyBox), sem correção na versão mais recente da imagem. É usada só no ambiente local, sem root, e o `wget` não é executado. Reavaliada no I7, em 2026-12-24: 1.35.1 continua sendo a versão mais recente.
 - **Texto livre no inventário, nas avaliações e nas revisões:** descrição, justificativa, evidência, restrição, parecer e motivo podem receber dado sensível por engano, e em avaliação concluída, pré-requisito e revisão o texto não pode mais ser apagado. As telas orientam a não incluir senhas, código-fonte ou dados pessoais; não há detecção automática.
 - **Validade científica de versões da organização:** o sistema valida a estrutura da árvore, não o conteúdo. Uma versão própria não tem o respaldo do artigo; por isso a tela mostra a origem, a base e a descrição.
 - **Relatório fora do sistema:** o PDF e o JSON trazem os nomes de quem avaliou e revisou e os textos digitados, sem e-mail. Depois de baixados, o acesso deixa de ser controlado pelo CloudPath.
+- **Backups:** contêm dados pessoais e hashes de senha, e guardam o que a limpeza já apagou. O prazo de guarda não foi definido. Ver [backup](../operations/BACKUP.md).
+- **Links de senha vencidos** não entram na limpeza, pois a D10 não os cita. Ficam só como hash, sem valor de acesso.
 - **Limite em memória:** reiniciar a API zera as contagens.
 - **Bloqueio de e-mail inexistente** vai para o log, sem auditoria, pois não há organização a que associar.
 - **Credencial do dono do banco** fica no ambiente da API, para o Flyway. Em produção, as migrations devem rodar à parte.

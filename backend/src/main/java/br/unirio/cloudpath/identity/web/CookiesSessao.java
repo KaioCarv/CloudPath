@@ -10,10 +10,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.util.WebUtils;
 
+/** Com o prefixo __Secure-, o navegador recusa um cookie destes gravado sem Secure ou por HTTP (ASVS 3.3.1). */
 final class CookiesSessao {
 
-    static final String ACESSO = "cp_acesso";
-    static final String RENOVACAO = "cp_renovacao";
+    static final String ACESSO = "__Secure-cp_acesso";
+    static final String RENOVACAO = "__Secure-cp_renovacao";
     private static final String CAMINHO_ACESSO = "/api";
     private static final String CAMINHO_RENOVACAO = "/api/auth";
 

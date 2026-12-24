@@ -10,7 +10,7 @@
 - Cookies `HttpOnly`, `Secure` e `SameSite=Strict`. O de refresh só é enviado a `/api/auth`.
 - Reuso de refresh após 10 segundos do primeiro uso revoga a família e gera auditoria. Dentro desse prazo, emite novo par (ver Revisão).
 - Cada requisição consulta sessão, usuário e organização. Logout e desativação valem de imediato.
-- CSRF por cookie e cabeçalho (`XSRF-TOKEN` e `X-XSRF-TOKEN`), inclusive no login.
+- CSRF por cookie e cabeçalho (`__Host-XSRF-TOKEN` e `X-XSRF-TOKEN`), inclusive no login.
 
 `Secure` vale também em desenvolvimento: Chrome e Firefox o aceitam em `http://localhost`. Safari pode não aceitar.
 

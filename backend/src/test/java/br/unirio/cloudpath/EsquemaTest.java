@@ -33,6 +33,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 class EsquemaTest extends TesteDeApi {
 
     private static final String SEM_PERMISSAO = "42501";
+    private static final String EXECUCAO_DE_RETENCAO = """
+            insert into execucao_retencao
+                (organizacao_id, dia, situacao, executada_em, auditoria_dias, sessao_dias, sistema_dias,
+                 auditorias_removidas, sessoes_removidas, sistemas_removidos)
+            values (organizacao_atual(), current_date, 'CONCLUIDA', now(), 365, 30, 90, 0, 0, 0)
+            """;
 
     @Autowired
     DataSource fonte;
@@ -74,7 +80,7 @@ class EsquemaTest extends TesteDeApi {
     @ParameterizedTest
     @ValueSource(strings = {"organizacao", "usuario", "usuario_perfil", "sessao", "token_redefinicao", "auditoria",
         "sistema", "tecnologia_sistema", "dependencia", "avaliacao", "resposta", "recomendacao", "pre_requisito_aprovacao",
-        "revisao"})
+        "revisao", "execucao_retencao"})
     void T10_semContextoOuComContextoAlheioNaoHaLinhas(String tabela) throws Exception {
         UUID orgA = Banco.organizacao();
         UUID orgB = Banco.organizacao();
@@ -87,7 +93,7 @@ class EsquemaTest extends TesteDeApi {
         UUID concluida = avaliacaoConcluida(orgA);
         UUID gestorA = Banco.pessoa(orgA, Perfil.GESTOR).id();
         comoApp(orgA, c -> Banco.preRequisito(c, concluida, "ANALISE_RESTRICAO", gestorA)
-                + Banco.revisar(c, concluida, 1, gestorA));
+                + Banco.revisar(c, concluida, 1, gestorA) + atualizar(c, EXECUCAO_DE_RETENCAO));
         String coluna = tabela.equals("organizacao") ? "id" : "organizacao_id";
         String total = "select count(*) from " + tabela;
         String deA = total + " where " + coluna + " = ?";
@@ -165,6 +171,68 @@ class EsquemaTest extends TesteDeApi {
         assertarNegado(() -> comoDono(pessoa.organizacaoId(), c -> atualizar(c, comando)));
     }
 
+    /** ADR 0010: nem o dono apaga registro antigo diretamente, e nem a função de limpeza alcança o recente. */
+    @Test
+    void D10_auditoriaSoSaiPelaLimpezaENuncaARecente() throws SQLException {
+        UUID org = Banco.organizacao();
+        String inserir = "insert into auditoria (id, organizacao_id, acao, ocorrida_em)"
+                + " values (gen_random_uuid(), organizacao_atual(), ?, now() - make_interval(days => ?))";
+        comoApp(org, c -> atualizar(c, inserir, "ANTIGA", 400) + atualizar(c, inserir, "RECENTE", 29));
+        String apagarAntiga = "delete from auditoria where acao = 'ANTIGA'";
+        assertarNegado(() -> comoApp(org, c -> atualizar(c, apagarAntiga)));
+        assertarNegado(() -> comoDono(org, c -> atualizar(c, apagarAntiga)));
+        assertarNegado(() -> comoDono(org, c -> {
+            atualizar(c, "set role cloudpath_auth");
+            return atualizar(c, "delete from auditoria");
+        }));
+        assertThat(Banco.consultarComoApp(org, "select expurgar_auditoria(now() - interval '30 days')"))
+                .containsExactly("1");
+        assertThat(Banco.acoesAuditadas(org)).containsExactly("RECENTE");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"expurgar_auditoria, 29 days", "expurgar_sessoes, 23 hours", "expurgar_sistemas, 6 days"})
+    void D10_bancoRecusaPrazoAbaixoDoMinimo(String funcao, String prazo) throws SQLException {
+        UUID org = Banco.organizacao();
+        for (String limite : List.of("now() - interval '" + prazo + "'", "null::timestamptz", "'infinity'::timestamptz")) {
+            assertarErro("22023", () -> Banco.consultarComoApp(org, "select " + funcao + "(" + limite + ")"));
+        }
+    }
+
+    @Test
+    void T10_limpezaNaoAlcancaOutraOrganizacaoNemAgeSemContexto() throws SQLException {
+        UUID dona = Banco.organizacao();
+        UUID pessoa = Banco.pessoa(dona, Perfil.ANALISTA).id();
+        UUID sistema = Banco.sistema(dona, "Excluído");
+        comoApp(dona, c -> atualizar(c, "update sistema set excluido_em = now() - interval '400 days' where id = ?", sistema)
+                + atualizar(c, "insert into auditoria (id, organizacao_id, acao, ocorrida_em)"
+                        + " values (gen_random_uuid(), organizacao_atual(), 'ANTIGA', now() - interval '400 days')")
+                + atualizar(c, """
+                        insert into sessao (id, organizacao_id, usuario_id, familia_id, tipo, token_hash, criada_em,
+                                            expira_em, familia_expira_em)
+                        values (gen_random_uuid(), organizacao_atual(), ?, gen_random_uuid(), 'ACESSO',
+                                sha256(?::text::bytea), now() - interval '400 days', now() - interval '399 days',
+                                now() - interval '399 days')
+                        """, pessoa, pessoa.toString()));
+        String limpar = "select expurgar_auditoria(now() - interval '31 days') || '/'"
+                + " || expurgar_sessoes(now() - interval '31 days') || '/'"
+                + " || (select count(*) from expurgar_sistemas(now() - interval '31 days'))";
+        assertThat(Banco.consultarComoApp(Banco.organizacao(), limpar)).containsExactly("0/0/0");
+        assertThat(Banco.consultarComoApp(null, limpar)).containsExactly("0/0/0");
+        assertThat(Banco.consultarComoApp(dona, limpar)).containsExactly("1/1/1");
+    }
+
+    @Test
+    void D10_registroDaLimpezaEUnicoPorDiaESomenteInsercao() throws SQLException {
+        UUID org = Banco.organizacao();
+        comoApp(org, c -> atualizar(c, EXECUCAO_DE_RETENCAO));
+        assertarErro("23505", () -> comoApp(org, c -> atualizar(c, EXECUCAO_DE_RETENCAO)));
+        assertarErro("23514", () -> comoApp(org, c -> atualizar(c, EXECUCAO_DE_RETENCAO.replace("CONCLUIDA", "FALHA"))));
+        for (String comando : List.of("update execucao_retencao set sistema_dias = 1", "delete from execucao_retencao")) {
+            assertarNegado(() -> comoDono(org, c -> atualizar(c, comando)));
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
         "update organizacao set nome = 'X'", "insert into organizacao (id, nome) values (gen_random_uuid(), 'X')",
@@ -186,6 +254,7 @@ class EsquemaTest extends TesteDeApi {
         "delete from revisao", "update revisao set motivo = 'X'", "truncate revisao",
         "delete from pre_requisito_aprovacao", "update pre_requisito_aprovacao set descricao = 'X'",
         "truncate pre_requisito_aprovacao",
+        "delete from execucao_retencao", "update execucao_retencao set dia = current_date", "truncate execucao_retencao",
         "insert into modelo_decisao (id, identificador, descricao, criado_em, atualizado_em)"
                 + " values (gen_random_uuid(), 'Global-2', 'D', now(), now())"})
     void aplicacaoTemPrivilegiosMinimos(String comando) throws SQLException {

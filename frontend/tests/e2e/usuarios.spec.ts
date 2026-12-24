@@ -139,8 +139,9 @@ test('RF23: recuperar a senha encerra a sessão anterior, e o link só serve uma
 
 test('RF23: a organização não fica sem administrador', async ({ page }) => {
   await entrar(page, ADMIN);
-  await page.goto('/usuarios');
-  await page.getByRole('link', { name: 'Pessoa administrador de exemplo' }).click();
+  // Pelo endereço, porque na lista a pessoa pode estar em qualquer página.
+  const { id } = (await (await page.request.get('/api/auth/me')).json()) as { id: string };
+  await page.goto(`/usuarios/${id}`);
   await page.getByRole('button', { name: 'Desativar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Desativar' }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText(

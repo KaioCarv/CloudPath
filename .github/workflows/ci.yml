@@ -75,6 +75,18 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npm run e2e
+      # Imagem 2.17.1 fixada pelo resumo. Alerta fora de infra/zap/baseline.conf reprova.
+      - name: Varredura dinâmica passiva (ZAP baseline)
+        run: |
+          mkdir zap && cp infra/zap/baseline.conf zap/ && chmod -R 777 zap
+          docker run --rm --network cloudpath_default -v "$PWD/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-baseline.py -t http://frontend:8080 -m 1 -j -c baseline.conf -r relatorio.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap
+          path: zap/relatorio.html
       - name: Vulnerabilidades críticas nas imagens
         run: |
           for imagem in cloudpath-backend cloudpath-frontend; do

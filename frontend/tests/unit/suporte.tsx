@@ -16,7 +16,7 @@ export function simularApi(servidor: Servidor) {
     const corpo: unknown = typeof opcoes.body === 'string' ? JSON.parse(opcoes.body) : undefined;
     chamadas.push({ rota, cabecalhos: new Headers(opcoes.headers), corpo });
     if (rota === 'GET /api/auth/csrf') {
-      document.cookie = 'XSRF-TOKEN=token-csrf';
+      document.cookie = '__Host-XSRF-TOKEN=token-csrf; Secure; Path=/';
       return new Response(null, { status: 204 });
     }
     const resposta = servidor[rota];

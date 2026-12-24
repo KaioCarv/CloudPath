@@ -1,6 +1,7 @@
 package br.unirio.cloudpath.identity.web;
 
 import br.unirio.cloudpath.identity.application.AutenticacaoService;
+import br.unirio.cloudpath.identity.domain.TokenOpaco;
 import br.unirio.cloudpath.shared.seguranca.Perfil;
 import br.unirio.cloudpath.shared.seguranca.UsuarioAutenticado;
 import br.unirio.cloudpath.shared.web.ApiException;
@@ -14,6 +15,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -53,7 +55,7 @@ class AutenticacaoController {
 
     @GetMapping("/csrf")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Emite o cookie XSRF-TOKEN, exigido no cabeçalho X-XSRF-TOKEN em toda escrita")
+    @Operation(summary = "Emite o cookie __Host-XSRF-TOKEN, exigido no cabeçalho X-XSRF-TOKEN em toda escrita")
     void csrf(@io.swagger.v3.oas.annotations.Parameter(hidden = true) CsrfToken token) {
         token.getToken();
     }
@@ -62,7 +64,10 @@ class AutenticacaoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Inicia a sessão e grava os cookies. 401 para credenciais inválidas; 429 após excesso de falhas")
     void login(@Valid @RequestBody LoginRequisicao dados, HttpServletRequest req, HttpServletResponse resp) {
-        CookiesSessao.gravar(resp, autenticacao.entrar(dados.email(), dados.senha(), req.getRemoteAddr()));
+        var tokens = autenticacao.entrar(dados.email(), dados.senha(), req.getRemoteAddr());
+        // Os cookies novos substituem os atuais: a sessão deles não pode continuar válida (ASVS 7.2.4).
+        tokenAtual(req).ifPresent(autenticacao::sair);
+        CookiesSessao.gravar(resp, tokens);
     }
 
     @PostMapping("/refresh")
@@ -80,9 +85,7 @@ class AutenticacaoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Revoga a sessão e apaga os cookies")
     void sair(HttpServletRequest req, HttpServletResponse resp) {
-        CookiesSessao.ler(req, CookiesSessao.RENOVACAO)
-                .or(() -> CookiesSessao.ler(req, CookiesSessao.ACESSO))
-                .ifPresent(autenticacao::sair);
+        tokenAtual(req).ifPresent(autenticacao::sair);
         CookiesSessao.apagar(resp);
     }
 
@@ -93,5 +96,9 @@ class AutenticacaoController {
         return new UsuarioAtualResposta(
                 u.id(), u.nome(), u.email(), u.perfis().stream().sorted().toList(),
                 new OrganizacaoResposta(u.organizacaoId(), u.organizacaoNome()));
+    }
+
+    private static Optional<TokenOpaco> tokenAtual(HttpServletRequest req) {
+        return CookiesSessao.ler(req, CookiesSessao.RENOVACAO).or(() -> CookiesSessao.ler(req, CookiesSessao.ACESSO));
     }
 }
