@@ -312,3 +312,10 @@ Banco de origem com 17 tabelas e cerca de 80 mil linhas. Backup de 3,2 MB, em 2 
 - HTTPS real, com proxy e certificado. O HSTS foi conferido simulando o cabeçalho do proxy.
 - Restauração com volume de dados de produção e recuperação para um instante específico.
 - Leitor de tela e outros navegadores além do Chromium.
+
+### Depois do push: falhas no CI, 2026-12-24
+
+1. **Commit `5fd6787`, build do backend.** O Maven Central respondeu `429 Too Many Requests` ao baixar o Maven. Falha externa; o mesmo commit foi construído sem cache a partir de um clone limpo.
+2. **E2E, 47 de 48.** O axe apontou contraste insuficiente no botão "Registrar nova revisão", em 375 px. Depois da revisão, o botão muda de estilo com uma transição de cor, e a medição caiu no meio dela. Com a transição desacelerada, a falha ocorreu em 2 de 2 execuções. O verificador agora espera as animações terminarem: o mesmo caso passou, e um contraste ruim permanente, posto de propósito, continuou sendo detectado.
+
+Após a correção 2: `npm run e2e` com 48 testes e 0 falhas; o teste afetado, repetido 16 vezes, com 0 falhas; `npm run verificar` com 64 testes e 0 falhas.

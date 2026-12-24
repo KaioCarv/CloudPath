@@ -27,6 +27,16 @@ export async function entrar(page: Page, email: string, senha = SENHA) {
 }
 
 export async function verificarAcessibilidade(page: Page) {
+  // No meio de uma transição de cor, o axe mediria um contraste que ninguém chega a ler. As animações
+  // sem fim, como a de carregamento, não são aguardadas.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
     .analyze();
