@@ -3,9 +3,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { DataTable, Pagination, type Coluna } from '../../components/ui/DataTable';
-import { ErrorState } from '../../components/ui/Estados';
-import { Skeleton } from '../../components/ui/Skeleton';
+import type { Coluna } from '../../components/ui/DataTable';
+import { ListaPaginada } from '../../components/ui/ListaPaginada';
 import { mensagemDeErro } from '../../lib/erros';
 import type { Pagina } from '../../lib/paginacao';
 import { useRemoverItem } from './api';
@@ -118,40 +117,13 @@ export function PainelItens<T extends Item>(p: Props<T>) {
           <Alert tom="sucesso">{aviso}</Alert>
         </div>
       )}
-      {consulta.isPending && <Skeleton rotulo={`Carregando ${p.titulo.toLowerCase()}`} />}
-      {consulta.isError && (
-        <ErrorState
-          titulo="Não foi possível carregar esta lista"
-          erro={consulta.error}
-          aoTentarNovamente={() => void consulta.refetch()}
-        />
-      )}
-      {consulta.isSuccess && consulta.data.itens.length === 0 && (
-        <div className="border-divisoria rounded-painel bg-superficie text-texto-secundario border p-4">
-          {consulta.data.pagina === 0 ? (
-            p.vazio
-          ) : (
-            <Button onClick={() => p.aoMudarPagina(0)}>Voltar à primeira página</Button>
-          )}
-        </div>
-      )}
-      {consulta.isSuccess && consulta.data.itens.length > 0 && (
-        <DataTable
-          legenda={`Lista de ${p.titulo.toLowerCase()}`}
-          colunas={colunas}
-          itens={consulta.data.itens}
-          chave={(i) => i.id}
-        />
-      )}
-      {consulta.isSuccess && consulta.data.totalPaginas > 1 && (
-        <Pagination
-          rotulo={`Paginação de ${p.titulo.toLowerCase()}`}
-          pagina={consulta.data.pagina}
-          totalPaginas={consulta.data.totalPaginas}
-          totalItens={consulta.data.totalItens}
-          aoMudar={p.aoMudarPagina}
-        />
-      )}
+      <ListaPaginada
+        nome={p.titulo}
+        vazio={p.vazio}
+        consulta={consulta}
+        colunas={colunas}
+        aoMudarPagina={p.aoMudarPagina}
+      />
       {editando &&
         edicao?.formulario({
           item: editando.item,

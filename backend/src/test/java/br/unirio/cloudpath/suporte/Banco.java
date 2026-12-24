@@ -212,6 +212,44 @@ public final class Banco {
                 "update modelo_decisao set status = 'PUBLICADO', publicado_em = now() where id = ?", id);
     }
 
+    /** Rascunho sem respostas. */
+    public static UUID avaliacao(UUID organizacao, UUID sistema, UUID modelo, UUID autor) throws SQLException {
+        UUID id = UUID.randomUUID();
+        return comoApp(organizacao, c -> {
+            atualizar(c, """
+                    insert into avaliacao
+                        (id, organizacao_id, sistema_id, modelo_id, autor_id, snapshot_ativo, criada_em, atualizada_em)
+                    values (?, ?, ?, ?, ?, '{"nome":"Sistema","descricao":"Sistema sintético","ambiente":"PRODUCAO",
+                        "criticidade":"MEDIA","tecnologias":[],"dependencias":[],"dependentes":[]}', now(), now())
+                    """, id, organizacao, sistema, modelo, autor);
+            return id;
+        });
+    }
+
+    public static int responder(Connection conexao, UUID avaliacao, String criterio, String valor)
+            throws SQLException {
+        return atualizar(conexao, """
+                insert into resposta (organizacao_id, avaliacao_id, modelo_id, no_id, valor, respondida_em)
+                select a.organizacao_id, a.id, a.modelo_id, n.id, ?, now()
+                  from avaliacao a join no_decisao n on n.modelo_id = a.modelo_id and n.codigo = ? where a.id = ?
+                """, valor, criterio, avaliacao);
+    }
+
+    public static int recomendar(Connection conexao, UUID avaliacao) throws SQLException {
+        return atualizar(conexao, """
+                insert into recomendacao
+                    (organizacao_id, avaliacao_id, estrategia, caminho_json, justificativa, criada_em)
+                select organizacao_id, id, 'RETAIN', '[{"criterio":"DC1","resposta":"SIM"}]', 'Sintética', now()
+                  from avaliacao where id = ?
+                """, avaliacao);
+    }
+
+    public static int concluir(Connection conexao, UUID avaliacao) throws SQLException {
+        return atualizar(conexao, """
+                update avaliacao set status = 'CONCLUIDA', concluida_em = now() where id = ?
+                """, avaliacao);
+    }
+
     public static List<String> acoesAuditadas(UUID organizacao) throws SQLException {
         return comoApp(organizacao, c -> textos(c, "select acao from auditoria order by ocorrida_em, acao"));
     }

@@ -9,6 +9,53 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/api/avaliacoes/{id}/respostas/{dc}" : {
+      "put" : {
+        "tags" : [ "Avaliações" ],
+        "summary" : "Grava a resposta a um critério do caminho ou ao próximo. Mudar o valor invalida as respostas posteriores. 403 se quem responde não for o autor. 409 em conflito de versão, se a avaliação estiver concluída, se o critério estiver fora do caminho ou se o sistema tiver sido excluído",
+        "operationId" : "responder",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "dc",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RespostaRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvaliacaoDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/usuarios" : {
       "get" : {
         "tags" : [ "Usuários" ],
@@ -383,6 +430,92 @@
         }
       }
     },
+    "/api/sistemas/{id}/avaliacoes" : {
+      "get" : {
+        "tags" : [ "Avaliações" ],
+        "summary" : "Lista as avaliações de um sistema, da mais recente à mais antiga",
+        "operationId" : "listarDoSistema",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 100000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaRespostaAvaliacaoResumo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Avaliações" ],
+        "summary" : "Cria um rascunho de avaliação do sistema com uma versão publicada do modelo. 404 se o sistema ou o modelo não existir, não for visível ou, no caso do modelo, não estiver publicado",
+        "operationId" : "criar_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NovaAvaliacaoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvaliacaoDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/modelos" : {
       "get" : {
         "tags" : [ "Modelos de decisão" ],
@@ -435,7 +568,7 @@
       "post" : {
         "tags" : [ "Modelos de decisão" ],
         "summary" : "Cria um rascunho da organização a partir de uma versão publicada",
-        "operationId" : "criar_2",
+        "operationId" : "criar_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -519,6 +652,44 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ModeloDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avaliacoes/{id}/concluir" : {
+      "post" : {
+        "tags" : [ "Avaliações" ],
+        "summary" : "Registra a recomendação e torna a avaliação imutável. 403 se não for o autor. 409 se houver critério pendente, indicado em proximo, em conflito de versão, se já estiver concluída ou se o sistema tiver sido excluído",
+        "operationId" : "concluir",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConclusaoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvaliacaoDetalhe"
                 }
               }
             }
@@ -997,6 +1168,112 @@
         }
       }
     },
+    "/api/avaliacoes" : {
+      "get" : {
+        "tags" : [ "Avaliações" ],
+        "summary" : "Lista as avaliações da organização, da mais recente à mais antiga",
+        "operationId" : "listar_5",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "RASCUNHO", "CONCLUIDA" ]
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 100000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaRespostaAvaliacaoResumo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avaliacoes/{id}" : {
+      "get" : {
+        "tags" : [ "Avaliações" ],
+        "summary" : "Consulta uma avaliação, com o caminho percorrido e o próximo critério ou a estratégia",
+        "operationId" : "buscar_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvaliacaoDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avaliacoes/{id}/proximo" : {
+      "get" : {
+        "tags" : [ "Avaliações" ],
+        "summary" : "Próximo critério a responder ou, com o caminho completo, a estratégia",
+        "operationId" : "proximo",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResultadoAvaliacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/me" : {
       "get" : {
         "tags" : [ "Autenticação" ],
@@ -1031,6 +1308,314 @@
   },
   "components" : {
     "schemas" : {
+      "RespostaRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "valor" : {
+            "type" : "string",
+            "enum" : [ "SIM", "NAO", "DESCONHECIDO" ]
+          },
+          "justificativa" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "(?U)[\\P{Cntrl}\\r\\n\\t]*"
+          },
+          "evidencia" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "pattern" : "(?U)[\\P{Cntrl}\\r\\n\\t]*"
+          }
+        },
+        "required" : [ "valor", "versao" ]
+      },
+      "AutorAvaliacao" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nome" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AvaliacaoDetalhe" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sistema" : {
+            "$ref" : "#/components/schemas/SistemaAvaliado"
+          },
+          "modelo" : {
+            "$ref" : "#/components/schemas/ModeloAplicado"
+          },
+          "autor" : {
+            "$ref" : "#/components/schemas/AutorAvaliacao"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RASCUNHO", "CONCLUIDA" ]
+          },
+          "criadaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "atualizadaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "concluidaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "editavel" : {
+            "type" : "boolean"
+          },
+          "ativo" : {
+            "$ref" : "#/components/schemas/RetratoSistema"
+          },
+          "ativoAlterado" : {
+            "type" : "boolean"
+          },
+          "resultado" : {
+            "$ref" : "#/components/schemas/ResultadoAvaliacao"
+          },
+          "recomendacao" : {
+            "$ref" : "#/components/schemas/RecomendacaoRegistrada"
+          }
+        }
+      },
+      "CriterioRespondido" : {
+        "type" : "object",
+        "properties" : {
+          "criterio" : {
+            "type" : "string"
+          },
+          "dimensao" : {
+            "type" : "string"
+          },
+          "pergunta" : {
+            "type" : "string"
+          },
+          "resposta" : {
+            "type" : "string",
+            "enum" : [ "SIM", "NAO", "DESCONHECIDO" ]
+          },
+          "justificativa" : {
+            "type" : "string"
+          },
+          "evidencia" : {
+            "type" : "string"
+          },
+          "respondidaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "DependenciaRetratada" : {
+        "type" : "object",
+        "properties" : {
+          "sistemaId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "criticidade" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          },
+          "descricao" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ModeloAplicado" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "identificador" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ProximoCriterio" : {
+        "type" : "object",
+        "properties" : {
+          "criterio" : {
+            "type" : "string"
+          },
+          "dimensao" : {
+            "type" : "string"
+          },
+          "pergunta" : {
+            "type" : "string"
+          },
+          "registro" : {
+            "$ref" : "#/components/schemas/RespostaRegistrada"
+          }
+        }
+      },
+      "RecomendacaoRegistrada" : {
+        "type" : "object",
+        "properties" : {
+          "estrategia" : {
+            "type" : "string",
+            "enum" : [ "REHOST", "REPLATFORM", "REFACTOR", "REARCHITECT", "REPURCHASE", "RETAIN", "RETIRE" ]
+          },
+          "justificativa" : {
+            "type" : "string"
+          },
+          "criadaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RespostaRegistrada" : {
+        "type" : "object",
+        "properties" : {
+          "criterio" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "string",
+            "enum" : [ "SIM", "NAO", "DESCONHECIDO" ]
+          },
+          "justificativa" : {
+            "type" : "string"
+          },
+          "evidencia" : {
+            "type" : "string"
+          },
+          "respondidaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "invalidada" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ResultadoAvaliacao" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CONCLUIDA", "PENDENTE" ]
+          },
+          "estrategia" : {
+            "type" : "string",
+            "enum" : [ "REHOST", "REPLATFORM", "REFACTOR", "REARCHITECT", "REPURCHASE", "RETAIN", "RETIRE" ]
+          },
+          "modelo" : {
+            "type" : "string"
+          },
+          "caminho" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CriterioRespondido"
+            }
+          },
+          "proximo" : {
+            "$ref" : "#/components/schemas/ProximoCriterio"
+          }
+        }
+      },
+      "RetratoSistema" : {
+        "type" : "object",
+        "properties" : {
+          "nome" : {
+            "type" : "string"
+          },
+          "descricao" : {
+            "type" : "string"
+          },
+          "arquitetura" : {
+            "type" : "string"
+          },
+          "ambiente" : {
+            "type" : "string",
+            "enum" : [ "DESENVOLVIMENTO", "HOMOLOGACAO", "PRODUCAO" ]
+          },
+          "criticidade" : {
+            "type" : "string",
+            "enum" : [ "BAIXA", "MEDIA", "ALTA", "CRITICA" ]
+          },
+          "tecnologias" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TecnologiaRetratada"
+            }
+          },
+          "dependencias" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DependenciaRetratada"
+            }
+          },
+          "dependentes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DependenciaRetratada"
+            }
+          }
+        }
+      },
+      "SistemaAvaliado" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "excluido" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "TecnologiaRetratada" : {
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "versaoTecnologia" : {
+            "type" : "string"
+          },
+          "evidencia" : {
+            "type" : "string"
+          }
+        }
+      },
       "NovoUsuarioRequisicao" : {
         "type" : "object",
         "properties" : {
@@ -1310,6 +1895,16 @@
           }
         }
       },
+      "NovaAvaliacaoRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "modeloId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "modeloId" ]
+      },
       "NovoModeloRequisicao" : {
         "type" : "object",
         "properties" : {
@@ -1450,6 +2045,16 @@
         }
       },
       "PublicacaoRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "versao" ]
+      },
+      "ConclusaoRequisicao" : {
         "type" : "object",
         "properties" : {
           "versao" : {
@@ -1830,6 +2435,67 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/DependenciaResumo"
+            }
+          },
+          "pagina" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tamanho" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPaginas" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AvaliacaoResumo" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sistema" : {
+            "$ref" : "#/components/schemas/SistemaAvaliado"
+          },
+          "modelo" : {
+            "$ref" : "#/components/schemas/ModeloAplicado"
+          },
+          "autor" : {
+            "$ref" : "#/components/schemas/AutorAvaliacao"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RASCUNHO", "CONCLUIDA" ]
+          },
+          "criadaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "atualizadaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "concluidaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PaginaRespostaAvaliacaoResumo" : {
+        "type" : "object",
+        "properties" : {
+          "itens" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AvaliacaoResumo"
             }
           },
           "pagina" : {

@@ -1,6 +1,6 @@
 # Segurança
 
-Estado: incremento 4. O checklist ASVS completo e o ZAP pertencem ao I7.
+Estado: incremento 5. O checklist ASVS completo e o ZAP pertencem ao I7.
 
 | Ameaça | Controle | Evidência |
 |---|---|---|
@@ -12,6 +12,9 @@ Estado: incremento 4. O checklist ASVS completo e o ZAP pertencem ao I7.
 | Modelo de decisão adulterado depois de publicado | Triggers, que valem também para o dono das tabelas, e privilégio mínimo | `RF14_modeloPublicadoEImutavel...`, `RF14_publicacaoEEdicao...` |
 | Administrador mudar a árvore de outra organização ou a global | RLS; modelo global sem política de escrita | `D1_modeloGlobal...`, `AutorizacaoRotasTest` |
 | Árvore com ciclo ou incompleta em uso | Validação antes de publicar e ao montar o motor | T12 em `ModeloTest` e `ValidadorGrafoTest` |
+| Avaliação ou recomendação adulterada depois de concluída | Triggers, que valem também para o dono, e privilégio mínimo | T16 em `EsquemaTest` |
+| Alteração da avaliação de outra pessoa | Só o autor responde e conclui (D4) | `D4_soOAutor...` |
+| Resultado forjado pelo cliente | A API recebe só respostas; caminho e estratégia vêm do motor | `AvaliacaoTest` |
 | Adivinhação de senha | Limites por conta e origem (5), conta (20) e origem (50) em 15 min | T14, `LimitadorLoginTest` |
 | Descoberta de contas no login | Mesma resposta e mesmo cálculo de hash | `recusasSaoIndistinguiveis` (conteúdo; o tempo não foi medido) |
 | Descoberta de contas na recuperação | 202 antes de consultar a conta; mesmo limite para todos | `RF23_respostaIdentica...`, `RNF01_limiteDePedidos...` (conteúdo; o tempo não foi medido) |
@@ -35,7 +38,7 @@ Estado: incremento 4. O checklist ASVS completo e o ZAP pertencem ao I7.
 - **E-mail único global:** ao cadastrar, o administrador recebe 409 se o e-mail existir em outra organização. Decorre de L8, do plano.
 - **Logins simultâneos:** a tentativa é reservada antes de conferir a senha. Mais de 5 logins corretos ao mesmo tempo, com a mesma conta e origem, recebem 429.
 - **Mailpit 1.35.1:** a imagem traz a CVE-2026-124747 (HIGH, `wget` do BusyBox), sem correção na versão mais recente da imagem. É usada só no ambiente local, sem root, e o `wget` não é executado. Rever até o I7.
-- **Texto livre no inventário:** descrição e evidência podem receber dado sensível por engano. A tela orienta a não incluir senhas, código-fonte ou dados pessoais; não há detecção automática.
+- **Texto livre no inventário e nas avaliações:** descrição, justificativa e evidência podem receber dado sensível por engano, e em avaliação concluída o texto não pode mais ser apagado. As telas orientam a não incluir senhas, código-fonte ou dados pessoais; não há detecção automática.
 - **Validade científica de versões da organização:** o sistema valida a estrutura da árvore, não o conteúdo. Uma versão própria não tem o respaldo do artigo; por isso a tela mostra a origem, a base e a descrição.
 - **Limite em memória:** reiniciar a API zera as contagens.
 - **Bloqueio de e-mail inexistente** vai para o log, sem auditoria, pois não há organização a que associar.

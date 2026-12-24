@@ -51,6 +51,7 @@ const perfil = (nome: string) => ({ 'GET /api/auth/me': () => json(sessao(nome))
 const T = `/api/sistemas/${ID}/tecnologias`;
 const D = `/api/sistemas/${ID}/dependencias`;
 const detalhe = {
+  [`GET /api/sistemas/${ID}/avaliacoes?page=0&size=20`]: () => pagina([]),
   [`GET /api/sistemas/${ID}`]: () => json(sistema()),
   [`GET ${T}?page=0&size=20`]: () => pagina([]),
   [`GET ${D}?sentido=SAIDA&page=0&size=20`]: () => pagina([]),

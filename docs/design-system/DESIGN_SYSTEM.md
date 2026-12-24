@@ -70,7 +70,12 @@ O tema padrão do Tailwind foi desligado. Só existem as cores abaixo.
 | `AppShell`, `Logo` | Pronto | Navegação só com o que o perfil acessa e já existe |
 | `TabelaDaArvore` | Pronto, em `features/decisionmodel` | Um critério por linha, na ordem do servidor. A pergunta fica sob o código, para que os destinos caibam em 375 px. Estratégia em negrito |
 | `Toast`, `Timeline` | Previsto | Criar no incremento que os usar |
-| `DecisionPath`, `QuestionCard`, `EvidenceBlock`, `StrategyBadge`, `ApprovalStatus` | Previsto (I5, I6) | Componentes de domínio, fora de `components/ui` |
+| `ListaPaginada` | Pronto | Lista de uma seção de página, com carregando, vazio, erro e paginação |
+| `DecisionPath` | Pronto, em `features/assessment` | Critérios respondidos, na ordem do servidor, com contagem e sem percentual. Recolhido abaixo de `lg` |
+| `QuestionCard` | Pronto, em `features/assessment` | Uma pergunta por vez. Nenhuma opção vem marcada, salvo a resposta vigente. Avisa o que deixa de valer antes de salvar. O foco vai à nova pergunta |
+| `EvidenceBlock` | Pronto, em `features/assessment` | Pergunta, resposta, justificativa e evidência, para leitura |
+| `BlocoRecomendacao` | Pronto, em `features/assessment` | Borda de 2 px em `primaria`, exclusiva da saída do modelo. Substitui o `StrategyBadge` previsto |
+| `ApprovalStatus` | Previsto (I6) | Componente de domínio, fora de `components/ui` |
 
 O menu em telas menores usa o elemento nativo `<dialog>`, que prende e devolve o foco. O Radix, previsto no plano, injeta estilos em linha e exigiria afrouxar a CSP; será reavaliado quando houver componente que o justifique.
 

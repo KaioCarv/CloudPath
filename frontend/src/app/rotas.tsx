@@ -2,6 +2,8 @@ import { Link, Navigate, Outlet, useLocation, type RouteObject } from 'react-rou
 import { EmptyState, ErrorState } from '../components/ui/Estados';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
+import { AvaliacaoPage } from '../features/assessment/AvaliacaoPage';
+import { AvaliacoesPage } from '../features/assessment/AvaliacoesPage';
 import { EditarModeloPage } from '../features/decisionmodel/EditarModeloPage';
 import { ModeloPage } from '../features/decisionmodel/ModeloPage';
 import { ModelosPage } from '../features/decisionmodel/ModelosPage';
@@ -129,6 +131,14 @@ export const rotas: RouteObject[] = [
               { path: ':id/editar', element: <EditarSistemaPage /> },
             ],
           },
+        ],
+      },
+      {
+        path: 'avaliacoes',
+        element: <RequerPerfil perfis={CONSULTA} />,
+        children: [
+          { index: true, element: <AvaliacoesPage /> },
+          { path: ':id', element: <AvaliacaoPage /> },
         ],
       },
       {

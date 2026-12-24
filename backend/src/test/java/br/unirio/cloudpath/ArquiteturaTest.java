@@ -22,7 +22,8 @@ class ArquiteturaTest {
     void compartilhadoNaoConheceModulosDeNegocio() {
         noClasses().that().resideInAPackage(RAIZ + ".shared..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        RAIZ + ".identity..", RAIZ + ".inventory..", RAIZ + ".decisionmodel..", RAIZ + ".audit..")
+                        RAIZ + ".identity..", RAIZ + ".inventory..", RAIZ + ".decisionmodel..",
+                        RAIZ + ".assessment..", RAIZ + ".audit..")
                 .check(CLASSES);
     }
 
@@ -45,7 +46,8 @@ class ArquiteturaTest {
     void casosDeUsoNaoConhecemWeb() {
         noClasses().that().resideInAPackage(RAIZ + ".*.application..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        RAIZ + ".identity.web..", RAIZ + ".inventory.web..", RAIZ + ".decisionmodel.web..")
+                        RAIZ + ".identity.web..", RAIZ + ".inventory.web..", RAIZ + ".decisionmodel.web..",
+                        RAIZ + ".assessment.web..")
                 .check(CLASSES);
     }
 
@@ -53,6 +55,18 @@ class ArquiteturaTest {
     void inventarioNaoConheceIdentidade() {
         noClasses().that().resideInAPackage(RAIZ + ".inventory..")
                 .should().dependOnClassesThat().resideInAPackage(RAIZ + ".identity..")
+                .check(CLASSES);
+    }
+
+    /** A avaliação usa o inventário e o motor; nunca o contrário. */
+    @Test
+    void avaliacaoFicaAcimaDoInventarioEDoMotor() {
+        noClasses().that().resideInAnyPackage(RAIZ + ".inventory..", RAIZ + ".decisionmodel..", RAIZ + ".identity..")
+                .should().dependOnClassesThat().resideInAPackage(RAIZ + ".assessment..")
+                .check(CLASSES);
+        noClasses().that().resideInAPackage(RAIZ + ".assessment..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        RAIZ + ".identity..", RAIZ + ".inventory.infrastructure..", RAIZ + ".decisionmodel.infrastructure..")
                 .check(CLASSES);
     }
 

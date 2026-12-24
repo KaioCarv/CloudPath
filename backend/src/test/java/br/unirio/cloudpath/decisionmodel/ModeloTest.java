@@ -274,7 +274,7 @@ class ModeloTest extends TesteDeApi {
     }
 
     private Resultado executar(UUID organizacao, UUID modelo, Map<String, Resposta> respostas) {
-        return ContextoOrganizacao.executarComo(organizacao, () -> motor.executar(modelo, respostas));
+        return ContextoOrganizacao.executarComo(organizacao, () -> motor.carregar(modelo).motor().executar(respostas));
     }
 
     private MockHttpServletResponse criar(String identificador, UUID base) throws Exception {

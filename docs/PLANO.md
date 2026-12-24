@@ -1,6 +1,6 @@
 # Plano de implementação do CloudPath
 
-- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores. I4 autorizado em 2026-12-24, com D1 aprovada
+- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores. I4 autorizado em 2026-12-24, com D1 aprovada. I5 autorizado em 2026-12-24, com D4 aprovada
 - **Data:** 2026-12-22
 - **Base:** PDF v0.3, Prompt Mestre e [ADR 0001](decisions/0001-dc6-rearchitect-refactor.md)
 - **Requisitos e testes:** [matriz de rastreabilidade](specification/RASTREABILIDADE.md)
@@ -51,6 +51,11 @@ O diretório contém apenas o PDF e o Prompt Mestre. Não há código, Git, `CLA
 | L25 | A tabela de critérios tem dimensão e pergunta, mas a entidade do nó não detalha os dois campos | `no_decisao` guarda `dimensao` e `pergunta`, obrigatórias em critério |
 | L26 | O PDF não diz de onde parte uma nova versão nem como registrar o motivo da mudança | Parte da cópia de uma versão publicada (`modelo_base_id`), com descrição obrigatória |
 | L27 | Não há regra para excluir rascunho de modelo | Sem exclusão no MVP. O rascunho só é visível ao administrador |
+| L28 | O PDF não define o conteúdo de `recomendacao.justificativa` | Texto fixo que descreve o caminho e a estratégia. As justificativas do analista ficam nas respostas |
+| L29 | RN03 não diz se um critério que continua no novo caminho mantém a resposta | Não mantém: tudo o que vem depois da mudança precisa ser confirmado. O texto anterior é mostrado, mas não vale |
+| L30 | Não há regra para vários rascunhos do mesmo sistema nem para excluir rascunho | Vários são permitidos; a situação segue o criado por último (D5). Sem exclusão no MVP |
+| L31 | Não está dito o que ocorre com o rascunho de um sistema excluído | Fica somente para leitura (409). O histórico continua consultável |
+| L32 | O PDF não detalha o snapshot do ativo | Dados do sistema, tecnologias, dependências e quem depende dele. Gravado na criação e substituído na conclusão |
 
 ## 3. Arquitetura e stack
 
@@ -369,6 +374,32 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 
 **Fora do I4:** rota para executar o motor, que só existe dentro de uma avaliação (I5); exclusão de rascunho; comparação visual entre versões.
 
+### 8.5 Quinto incremento (I5)
+
+**Fatia:** um analista escolhe um sistema e uma versão do modelo, responde um critério por vez, interrompe e retoma, corrige uma resposta e conclui; a recomendação fica registrada com o caminho e o retrato do ativo. Administrador e gestor consultam.
+
+1. Decisão D4 e lacunas L28 a L32.
+2. Migration `V5`: `avaliacao`, `resposta`, `recomendacao`, triggers de imutabilidade, RLS e a visão `sistema_situacao`.
+3. Módulo `assessment`: questionário adaptativo, invalidação do caminho e conclusão.
+4. Rotas de `/api/avaliacoes` e `/api/sistemas/{id}/avaliacoes`.
+5. Telas de lista, questionário e recomendação, e avaliações na página do sistema.
+6. [QA1](research/QA1_FIDELIDADE.md) com os dez ativos do estudo de origem.
+
+**Aceite do I5**, verificado em 2026-12-24 ([resultados](testing/RESULTADOS.md))
+
+- [x] DC5 desconhecido deixa pendente, sem estratégia, e impede a conclusão (T08).
+- [x] Alterar DC5 depois de responder DC2 invalida o caminho posterior (T09).
+- [x] Avaliação concluída imune a SQL direto, inclusive do dono das tabelas (T16).
+- [x] Só versão publicada e visível inicia avaliação, na API e no banco (RN01).
+- [x] Resposta só a critério do modelo da avaliação, garantida por FK (RN10).
+- [x] Só o autor responde e conclui; os demais consultam (D4). Outra organização recebe 404 (T10).
+- [x] Rascunho retomado em outra sessão, no ponto em que parou.
+- [x] Situações `EM_RASCUNHO` e `AGUARDANDO_REVISAO` no inventário e no filtro (D5).
+- [x] Dez de dez ativos do estudo com a mesma estratégia e o mesmo caminho (QA1).
+- [x] Fluxos por teclado e sem violações no axe, em 1280 px e 375 px.
+
+**Fora do I5:** declaração de restrição conhecida e pré-requisitos (D3), revisão, relatório e comparação entre avaliações (I6); ajuda própria de cada critério, que exigiria conteúdo no modelo.
+
 ## 9. Decisões da dupla
 
 | # | Decisão | Recomendação | Prazo |
@@ -379,7 +410,7 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 | **D5** | Significado de "status" no inventário | **Aprovada em 2026-12-23:** situação da avaliação mais recente: sem avaliação, em rascunho, aguardando revisão, revisada. Ver abaixo | Decidida |
 | **D13** | Valores, obrigatoriedade e exclusão no inventário (L21, L22) | **Definida pelos autores em 2026-12-23.** Ver abaixo | Decidida |
 | **D1** | Escopo dos modelos | **Aprovada em 2026-12-24:** `WER-2025-v1` global e somente leitura; novas versões pertencem à organização que as criou ([ADR 0006](decisions/0006-escopo-dos-modelos.md)) | Decidida |
-| D4 | Quem edita uma avaliação | Só o autor; os demais consultam | Antes do I5 |
+| **D4** | Quem edita uma avaliação | **Aprovada em 2026-12-24:** só o autor responde e conclui; os demais perfis com acesso consultam | Decidida |
 | D3 | Aprovação com RN06 e RN07 | Ver abaixo | Antes do I6 |
 | D6 | Formato do relatório | Página imprimível, salva em PDF pelo navegador, além do JSON | Antes do I6 |
 | D10 | Retenção de auditoria, sessões e ativos excluídos | Definir com o orientador | Antes do I7 |
@@ -425,7 +456,7 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 
 | Risco | Resposta |
 |---|---|
-| Respostas dos dez ativos indisponíveis; QA1 bloqueada | Procurar já no material complementar (doi:10.5281/zenodo.15062217) e confirmar autorização |
+| ~~Respostas dos dez ativos indisponíveis~~ | Resolvido em 2026-12-24: dados publicados sob CC BY 4.0; [QA1](research/QA1_FIDELIDADE.md) executada |
 | Tramitação ética atrasar o estudo | Confirmar com o orientador no M1, como prevê o PDF |
 | V2, estudo e RAG concentrados em M4 e M5 | Tratar a condição C como opcional, como permite o PDF |
 | Spring Boot 4.2 e Hibernate 7.4 são recentes | Validar no bootstrap; recuar para a linha 4.1 se houver bloqueio |

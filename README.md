@@ -6,7 +6,7 @@ O CloudPath recomenda uma estratégia por meio de uma árvore de decisão determ
 
 ## Estado atual
 
-**Incremento 4 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, modelos de decisão versionados, motor de decisão e auditoria. **Ainda não existem** avaliações: o motor está testado, mas nenhuma tela o executa. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
+**Incremento 5 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, modelos de decisão versionados, avaliação com questionário adaptativo, recomendação e auditoria. **Ainda não existem** a revisão do gestor e o relatório: toda recomendação fica aguardando revisão. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
 
 ## Executar
 
@@ -29,7 +29,7 @@ São sintéticas e existem só no perfil `dev`. A senha de todas é o valor de `
 | Aurora | `administrador@aurora.test`, `analista@aurora.test`, `gestor@aurora.test`, `pesquisador@aurora.test` |
 | Boreal | `administrador@boreal.test`, `analista@boreal.test`, `gestor@boreal.test`, `pesquisador@boreal.test` |
 
-Só administradores gerenciam usuários. Ao criar um, abra o convite no Mailpit para definir a senha. Analistas cadastram e editam o inventário; administradores e gestores o consultam. Os três veem os modelos de decisão publicados; só o administrador cria versões. O pesquisador vê, por enquanto, apenas a própria conta. Os sistemas de exemplo são fictícios.
+Só administradores gerenciam usuários. Ao criar um, abra o convite no Mailpit para definir a senha. Analistas cadastram o inventário e avaliam os sistemas; administradores e gestores consultam. Só o autor de uma avaliação a responde e conclui. Os três veem os modelos de decisão publicados; só o administrador cria versões. O pesquisador vê, por enquanto, apenas a própria conta. Os sistemas de exemplo são fictícios.
 
 ## Desenvolver
 
@@ -61,6 +61,7 @@ O Compose já aponta para o Mailpit. Em outro ambiente, defina na API:
 - [Decisões](docs/decisions/)
 - [Contrato OpenAPI](docs/api/openapi.json) e [erros](docs/api/ERROS.md)
 - [Design system](docs/design-system/DESIGN_SYSTEM.md)
+- [QA1: fidelidade ao estudo de origem](docs/research/QA1_FIDELIDADE.md)
 - [Plano de testes](docs/testing/PLANO_DE_TESTES.md) e [resultados](docs/testing/RESULTADOS.md)
 
 ## Problemas comuns

@@ -163,3 +163,43 @@ Em três cópias temporárias, todas detectadas:
 - Comparação com as respostas originais dos dez ativos do artigo (QA1): depende dos dados.
 - Leitor de tela, Lighthouse e outros navegadores além do Chromium.
 - actionlint não foi repetido, pois o workflow não mudou. CI do GitHub: depende de push.
+
+## Incremento 5, 2026-12-24
+
+Mesmo ambiente do I4. O E2E usou uma stack isolada, com volume e senhas novos.
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Backend | `./mvnw verify` | 466 testes, 0 falhas |
+| QA1, dez ativos do estudo de origem | `./mvnw test -Dtest=FidelidadeQa1Test` | 10 de 10 estratégias e 10 de 10 caminhos ([análise](../research/QA1_FIDELIDADE.md)) |
+| Frontend | `npm run verificar` | Formato, lint, tipos e build sem erros; 53 testes, 0 falhas |
+| E2E e axe | `npm run e2e` | 44 testes (22 em 1280 px e 22 em 375 px), 0 falhas, em duas rodadas |
+| Atualização do I4 para o I5 | Banco criado pela imagem do I4, depois a do I5 | Migration `V5` aplicada; conteúdo de 10 tabelas idêntico antes e depois |
+| Imagens do backend e do frontend | Trivy 0.77.0, HIGH e CRITICAL | 0 nas duas |
+| `pom.xml`, `package-lock.json`, Dockerfiles | Trivy 0.77.0, HIGH e CRITICAL, `--offline-scan` | 0 |
+| Segredos | gitleaks 8.30.1, modo `dir` | Nenhum encontrado |
+| Log da API durante o E2E | Busca por e-mail, senha, cookie e textos digitados | Nenhuma ocorrência |
+
+### Sabotagem controlada
+
+Em três cópias temporárias, dez alterações, todas detectadas pelo teste correspondente:
+
+| Proteção removida ou alterada | Resultado |
+|---|---|
+| Imutabilidade da avaliação, imutabilidade do conteúdo, modelo publicado, recomendação só com conclusão e RLS das respostas | 14 falhas, ao menos uma por proteção |
+| Invalidação do caminho, critério fora do caminho, autoria e retrato na conclusão | 8 falhas, ao menos uma por proteção |
+| DC6 invertido na carga | A QA1 falha |
+
+### Defeitos encontrados e corrigidos
+
+1. **Dois botões "Sair" na mesma tela**, um da sessão e outro do questionário. O segundo passou a "Voltar às avaliações". Visto ao escrever os testes.
+2. **Pergunta longe do topo.** O quadro de dados da avaliação empurrava a primeira pergunta para fora da tela em 375 px. No rascunho em edição, ele virou uma linha. Visto na inspeção das capturas.
+
+Um teste do I4 mudou de comando: `truncate` do modelo passou a usar `cascade`, porque sem ele o PostgreSQL recusa antes, pela FK das novas tabelas. A proteção exigida é a mesma.
+
+### Não verificado
+
+- Situações `BLOQUEADA` e `REVISADA`: I6.
+- Desempenho com muitas avaliações: I7.
+- Leitor de tela, Lighthouse e outros navegadores além do Chromium.
+- actionlint não foi repetido, pois o workflow não mudou. CI do GitHub: depende de push.

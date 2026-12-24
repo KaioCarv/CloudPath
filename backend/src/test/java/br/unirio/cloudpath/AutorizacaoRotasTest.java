@@ -64,6 +64,13 @@ class AutorizacaoRotasTest extends TesteDeApi {
             entry("POST /api/sistemas/{id}/dependencias", ANALISTA),
             entry("PATCH /api/sistemas/{id}/dependencias/{dependenciaId}", ANALISTA),
             entry("DELETE /api/sistemas/{id}/dependencias/{dependenciaId}", ANALISTA),
+            entry("GET /api/avaliacoes", CONSULTA),
+            entry("GET /api/avaliacoes/{id}", CONSULTA),
+            entry("GET /api/avaliacoes/{id}/proximo", CONSULTA),
+            entry("PUT /api/avaliacoes/{id}/respostas/{dc}", ANALISTA),
+            entry("POST /api/avaliacoes/{id}/concluir", ANALISTA),
+            entry("GET /api/sistemas/{id}/avaliacoes", CONSULTA),
+            entry("POST /api/sistemas/{id}/avaliacoes", ANALISTA),
             entry("GET /api/modelos", CONSULTA),
             entry("GET /api/modelos/{id}", CONSULTA),
             entry("POST /api/modelos", ADMIN),
@@ -83,6 +90,9 @@ class AutorizacaoRotasTest extends TesteDeApi {
             entry("POST /api/sistemas/{id}/dependencias",
                     "{\"nomeExterno\":\"X\",\"tipo\":\"API\",\"criticidade\":\"ALTA\",\"descricao\":\"D\"}"),
             entry("PATCH /api/sistemas/{id}/dependencias/{dependenciaId}", "{\"versao\":0,\"nomeExterno\":\"Y\"}"),
+            entry("POST /api/sistemas/{id}/avaliacoes", "{\"modeloId\":\"" + ArvoreWer.ID + "\"}"),
+            entry("PUT /api/avaliacoes/{id}/respostas/{dc}", "{\"versao\":0,\"valor\":\"NAO\"}"),
+            entry("POST /api/avaliacoes/{id}/concluir", "{\"versao\":0}"),
             entry("POST /api/modelos",
                     "{\"identificador\":\"V-%s\",\"descricao\":\"D\",\"modeloBaseId\":\"" + ArvoreWer.ID + "\"}"),
             entry("PATCH /api/modelos/{id}", "{\"versao\":0,\"descricao\":\"Outra\"}"),
@@ -90,18 +100,23 @@ class AutorizacaoRotasTest extends TesteDeApi {
 
     /** Recursos de uma organização, para compor as rotas. */
     private record Alvos(
-            UUID usuario, UUID sistema, UUID tecnologia, UUID dependencia, UUID modelo, UUID rascunho) {
+            UUID usuario, UUID sistema, UUID tecnologia, UUID dependencia, UUID modelo, UUID rascunho,
+            UUID avaliacao) {
 
-        static Alvos criar(UUID org) throws SQLException {
+        /** A avaliação é do autor indicado e tem o caminho completo, para que possa ser concluída. */
+        static Alvos criar(UUID org, UUID autor) throws SQLException {
             UUID sistema = Banco.sistema(org, "Sistema");
+            UUID modelo = Banco.modelo(org, true);
+            UUID avaliacao = Banco.avaliacao(org, sistema, modelo, autor);
+            Banco.comoApp(org, c -> Banco.responder(c, avaliacao, "DC1", "SIM"));
             return new Alvos(Banco.pessoaSemSenha(org, Perfil.ANALISTA).id(), sistema,
                     Banco.tecnologia(org, sistema), Banco.dependencia(org, sistema, null),
-                    Banco.modelo(org, true), Banco.modelo(org, false));
+                    modelo, Banco.modelo(org, false), avaliacao);
         }
 
         static Alvos inexistentes() {
             return new Alvos(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                    UUID.randomUUID(), UUID.randomUUID());
+                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         }
 
         String compor(String metodo, String rota) {
@@ -109,9 +124,10 @@ class AutorizacaoRotasTest extends TesteDeApi {
                 case "usuarios" -> usuario;
                 // Consulta de analista e gestor só alcança o publicado; as demais rotas exigem rascunho.
                 case "modelos" -> metodo.equals("GET") ? modelo : rascunho;
+                case "avaliacoes" -> avaliacao;
                 default -> sistema;
             };
-            return rota.replace("{id}", String.valueOf(id))
+            return rota.replace("{id}", String.valueOf(id)).replace("{dc}", "DC1")
                     .replace("{tecnologiaId}", tecnologia.toString())
                     .replace("{dependenciaId}", dependencia.toString());
         }
@@ -123,6 +139,7 @@ class AutorizacaoRotasTest extends TesteDeApi {
 
     private final Map<Perfil, Sessao> sessoes = new EnumMap<>(Perfil.class);
     private UUID org;
+    private UUID analista;
     private Alvos proprios;
     private Alvos alheios;
 
@@ -132,9 +149,13 @@ class AutorizacaoRotasTest extends TesteDeApi {
         for (Perfil p : TODOS) {
             var pessoa = Banco.pessoa(org, p);
             sessoes.put(p, entrar(pessoa));
+            if (p == Perfil.ANALISTA) {
+                analista = pessoa.id();
+            }
         }
-        proprios = Alvos.criar(org);
-        alheios = Alvos.criar(Banco.organizacao());
+        proprios = Alvos.criar(org, analista);
+        UUID outra = Banco.organizacao();
+        alheios = Alvos.criar(outra, Banco.pessoaSemSenha(outra, Perfil.ANALISTA).id());
     }
 
     @Test
@@ -157,7 +178,7 @@ class AutorizacaoRotasTest extends TesteDeApi {
                                 ? DynamicTest.dynamicTest(rota.getKey() + " " + p + ": permitido",
 
                                         // Alvos novos: o teste de uma rota de exclusão não pode afetar os demais.
-                                        () -> assertThat(chamar(rota.getKey(), Alvos.criar(org), p).getStatus())
+                                        () -> assertThat(chamar(rota.getKey(), Alvos.criar(org, analista), p).getStatus())
                                                 .isBetween(200, 204))
                                 : DynamicTest.dynamicTest(rota.getKey() + " " + p + ": 403",
                                         () -> verificar(chamar(rota.getKey(), proprios, p), 403, "ACESSO_NEGADO"))))
@@ -179,13 +200,14 @@ class AutorizacaoRotasTest extends TesteDeApi {
     /** Item alheio sob um sistema próprio, e item próprio sob outro sistema da mesma organização. */
     @TestFactory
     Stream<DynamicTest> T10_itemAninhadoSoEAlcancadoPeloProprioSistema() {
-        return PROTEGIDAS.keySet().stream().filter(r -> r.matches(".*\\{id}/.*\\{.*")).map(rota ->
+        return PROTEGIDAS.keySet().stream().filter(r -> r.matches(".*\\{id}/.*Id}")).map(rota ->
                 DynamicTest.dynamicTest(rota, () -> {
                     var itemAlheio = new Alvos(
-                            null, proprios.sistema(), alheios.tecnologia(), alheios.dependencia(), null, null);
+                            null, proprios.sistema(), alheios.tecnologia(), alheios.dependencia(), null, null,
+                            null);
                     var outroPai = new Alvos(
                             null, Banco.sistema(org, "Outro"), proprios.tecnologia(), proprios.dependencia(),
-                            null, null);
+                            null, null, null);
                     verificar(chamar(rota, itemAlheio, Perfil.ANALISTA), 404, "NAO_ENCONTRADO");
                     verificar(chamar(rota, outroPai, Perfil.ANALISTA), 404, "NAO_ENCONTRADO");
                 }));

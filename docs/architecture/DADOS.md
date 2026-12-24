@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Estado: incremento 4, migrations `V1` a `V4`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
+Estado: incremento 5, migrations `V1` a `V5`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
 
 ```mermaid
 erDiagram
@@ -18,6 +18,12 @@ erDiagram
   modelo_decisao ||--o{ no_decisao : contem
   modelo_decisao ||--o{ transicao : contem
   no_decisao ||--o{ transicao : "origem e destino"
+  sistema ||--o{ avaliacao : recebe
+  usuario ||--o{ avaliacao : "é autor de"
+  modelo_decisao ||--o{ avaliacao : orienta
+  avaliacao ||--o{ resposta : registra
+  no_decisao ||--o{ resposta : "é respondido em"
+  avaliacao ||--o| recomendacao : gera
   organizacao {
     uuid id PK
     varchar nome
@@ -120,6 +126,40 @@ erDiagram
     varchar resposta "SIM ou NAO"
     uuid destino_no_id FK
   }
+  avaliacao {
+    uuid id PK
+    uuid organizacao_id FK
+    uuid sistema_id FK
+    uuid modelo_id FK
+    uuid autor_id FK
+    varchar status "RASCUNHO ou CONCLUIDA"
+    jsonb snapshot_ativo "da criação; depois, da conclusão"
+    timestamptz criada_em
+    timestamptz atualizada_em
+    timestamptz concluida_em
+    bigint versao
+  }
+  resposta {
+    uuid id PK
+    uuid organizacao_id FK
+    uuid avaliacao_id FK
+    uuid modelo_id FK
+    uuid no_id FK "um por avaliação"
+    varchar valor "SIM, NAO ou DESCONHECIDO"
+    varchar justificativa "opcional"
+    varchar evidencia "opcional"
+    timestamptz respondida_em
+    timestamptz invalidada_em "preenchida: não vale no motor"
+  }
+  recomendacao {
+    uuid id PK
+    uuid organizacao_id FK
+    uuid avaliacao_id FK, UK
+    varchar estrategia
+    jsonb caminho_json "critério e resposta, na ordem"
+    text justificativa "descreve o caminho"
+    timestamptz criada_em
+  }
   auditoria {
     uuid id PK
     uuid organizacao_id FK
@@ -148,8 +188,14 @@ erDiagram
 | Modelo publicado imutável | Triggers em `modelo_decisao`, `no_decisao` e `transicao`, que valem também para o dono e para TRUNCATE |
 | Publicação e edição simultâneas | O trigger de conteúdo bloqueia a linha do modelo em modo compartilhado |
 | Transição só entre nós do mesmo modelo, uma por resposta | FKs compostas e índice único |
+| Avaliação só de modelo publicado e visível (RN01) | Trigger de inserção em `avaliacao` |
+| Avaliação de sistema e autor da mesma organização | FKs compostas |
+| Resposta só a critério do modelo da avaliação (RN10) | FKs compostas com `modelo_id`; trigger recusa nó de estratégia |
+| Avaliação concluída imutável, com respostas e recomendação (RN04) | Triggers, que valem também para o dono e para TRUNCATE |
+| Conclusão e recomendação só existem juntas | Trigger na conclusão e outro, verificado no fim da transação, na recomendação |
+| Resposta e conclusão simultâneas | O trigger de conteúdo bloqueia a linha da avaliação em modo compartilhado |
 | Auditoria só de inserção | Trigger, que vale também para o dono, e ausência de permissão |
-| Privilégio mínimo | `cloudpath_app` só lê organizações. Cria usuário sem senha, não o apaga nem o muda de organização. Em `sessao` e `token_redefinicao`, altera apenas uso e revogação. Não apaga sistemas nem muda o sistema de uma tecnologia ou a origem de uma dependência. Não apaga modelos nem muda a organização ou a base deles |
+| Privilégio mínimo | `cloudpath_app` só lê organizações. Cria usuário sem senha, não o apaga nem o muda de organização. Em `sessao` e `token_redefinicao`, altera apenas uso e revogação. Não apaga sistemas nem muda o sistema de uma tecnologia ou a origem de uma dependência. Não apaga modelos nem muda a organização ou a base deles. Não apaga avaliações, respostas ou recomendações nem muda sistema, modelo ou autor de uma avaliação |
 
 A busca por nome usa a extensão `unaccent`, incluída na imagem do PostgreSQL.
 

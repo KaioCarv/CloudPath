@@ -32,6 +32,8 @@ A tabela da seção 7 do PDF é a regra correta, e T06 e T07 deixam de ser provi
 
 Esta decisão se apoia na confirmação do projeto. Ela não equivale a uma errata nem a uma verificação documental.
 
+**Evidência posterior (2026-12-24).** O material complementar do artigo (doi:10.5281/zenodo.15062217) traz as respostas dos dez ativos. Os quatro que passam por DC6 seguem a regra adotada: três com Sim, Rearchitect; um com Não, Refactor. Ver [QA1](../research/QA1_FIDELIDADE.md). As linhas acima registram a situação na data da decisão.
+
 ## Consequências
 
 - O modelo `WER-2025-v1` será carregado com essas transições.

@@ -1,6 +1,6 @@
 # Arquitetura
 
-Estado: incremento 4. Decisões em [docs/decisions](../decisions/).
+Estado: incremento 5. Decisões em [docs/decisions](../decisions/).
 
 ## Contêineres
 
@@ -25,10 +25,14 @@ flowchart TD
   inventory --> shared
   decisionmodel[decisionmodel<br/>modelos e motor de decisão] --> audit
   decisionmodel --> shared
+  assessment[assessment<br/>avaliações e recomendação] --> inventory
+  assessment --> decisionmodel
+  assessment --> audit
+  assessment --> shared
   audit --> shared[shared<br/>erros, correlação, organização, paginação]
 ```
 
-`ArquiteturaTest` verifica: `shared` não conhece módulos; `inventory` e `decisionmodel` não conhecem `identity`; `domain` não depende de Spring; o motor só usa a biblioteca padrão do Java; `web` não acessa persistência; não há ciclos.
+`ArquiteturaTest` verifica: `shared` não conhece módulos; `inventory` e `decisionmodel` não conhecem `identity` nem `assessment`; `assessment` não usa a persistência dos outros módulos; `domain` não depende de Spring; o motor só usa a biblioteca padrão do Java; `web` não acessa persistência; não há ciclos.
 
 ## Sessão
 
@@ -81,7 +85,7 @@ Login e renovação bloqueiam a linha do usuário ao criar a sessão. Assim, uma
 
 ## Inventário
 
-- **Situação:** `sistema_situacao` é uma visão. Hoje devolve sempre `SEM_AVALIACAO`; as migrations das avaliações (I5) e da revisão (I6) a redefinem com a avaliação criada por último, segundo a [D5](../PLANO.md#9-decisões-da-dupla). Assim, `inventory` não depende de `assessment`, e o valor nunca fica desatualizado.
+- **Situação:** `sistema_situacao` é uma visão. Devolve a situação da avaliação criada por último, segundo a [D5](../PLANO.md#9-decisões-da-dupla). A migration da revisão (I6) acrescentará `REVISADA`. Assim, `inventory` não depende de `assessment`, e o valor nunca fica desatualizado.
 - **Exclusão:** é lógica e bloqueia a linha do sistema. Criar vínculo bloqueia origem e destino em modo compartilhado. As duas operações se excluem, e nenhuma dependência aponta para sistema excluído. A recusa lista os dependentes. As dependências de que o excluído é a origem continuam gravadas e deixam de ser exibidas.
 - **Itens:** tecnologia e dependência só são alcançadas pela rota do próprio sistema. A auditoria registra o sistema, pois o item pode ser apagado.
 
@@ -104,6 +108,32 @@ flowchart LR
 - **Edição em bloco.** O rascunho é enviado como tabela, um critério por linha, e a árvore é substituída por inteiro na mesma transação. A validação aponta todos os problemas de uma vez.
 - **Persistência com SQL.** O módulo usa `JdbcClient` em vez de JPA: o domínio não tem anotações, e nós e transições são lidos e gravados sempre em conjunto.
 - **Escopo e imutabilidade:** [ADR 0006](../decisions/0006-escopo-dos-modelos.md) e [ADR 0005](../decisions/0005-imutabilidade-no-banco.md).
+
+## Avaliação
+
+```mermaid
+sequenceDiagram
+  participant N as Navegador
+  participant A as assessment
+  participant M as motor
+  participant B as Banco
+  N->>A: PUT /avaliacoes/{id}/respostas/{dc}, com versao
+  A->>B: bloqueia a avaliação e lê as respostas vigentes
+  A->>M: caminho atual
+  A->>A: autor, rascunho, critério no caminho
+  opt o valor mudou
+    A->>B: invalida as respostas posteriores
+  end
+  A->>B: grava a resposta e a auditoria
+  A->>M: novo caminho
+  A-->>N: caminho e próximo critério, ou estratégia
+```
+
+- **A ordem vem do motor.** `Questionario` só aceita o próximo critério ou um que esteja no caminho. A interface não conhece a árvore: exibe o que a API devolve.
+- **Mudança de resposta (RN03).** Tudo o que vem depois deixa de valer, mesmo que o novo caminho volte ao mesmo critério. O texto é guardado e mostrado, sem preencher a resposta. Mudar só justificativa ou evidência não invalida nada.
+- **Conclusão.** Uma transação grava a recomendação, o caminho e o retrato do ativo, e congela a avaliação. O banco recusa conclusão sem recomendação e o inverso.
+- **Leitura depois de concluída.** Vale o caminho gravado, não uma nova execução.
+- **Consultas com junção.** A listagem lê os nomes de sistema, autor e modelo por SQL, só para exibição. Regras desses módulos são usadas por meio dos serviços deles.
 
 ## Requisição autenticada
 

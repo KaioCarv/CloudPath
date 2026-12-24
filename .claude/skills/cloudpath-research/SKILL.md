@@ -6,7 +6,7 @@ description: Orienta avaliação científica, dados do estudo, gabaritos e métr
 
 **Fonte:** PDF seções 14 e 15.
 
-- QA1 está bloqueada até haver respostas autorizadas dos dez ativos de [1]. Não reconstrua respostas.
+- QA1: dados, procedimento e resultado em `docs/research/QA1_FIDELIDADE.md`. Use só os valores publicados e não reconstrua respostas. Repita o teste se o motor ou o modelo mudar.
 - Caso sintético é rotulado como sintético, com autoria e versão, antes da execução.
 - C0 é linha de base técnica, não condição do estudo humano.
 - Nenhuma coleta com pessoas sem protocolo, TCLE e definição sobre o CEP.

@@ -7,6 +7,7 @@ import { DescriptionList } from '../../components/ui/DescriptionList';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { mensagemDeErro } from '../../lib/erros';
 import { formatarDataHora } from '../../lib/formato';
+import { PainelAvaliacoes } from '../assessment/PainelAvaliacoes';
 import { useTemPerfil } from '../identity/api';
 import { dependentesDoErro, useExcluirSistema, type Sistema } from './api';
 import { ConsultaSistema } from './ConsultaSistema';
@@ -16,7 +17,7 @@ import { PainelTecnologias } from './PainelTecnologias';
 import { NOME_AMBIENTE, NOME_CRITICIDADE } from './rotulos';
 
 const AVISOS = {
-  criado: 'Sistema cadastrado. Registre as tecnologias e as dependências abaixo.',
+  criado: 'Sistema cadastrado. Registre as tecnologias e as dependências antes de avaliar.',
   salvo: 'Alterações salvas.',
 };
 
@@ -85,6 +86,7 @@ function Detalhe({ sistema }: { sistema: Sistema }) {
           ['Última alteração', formatarDataHora(sistema.atualizadoEm)],
         ]}
       />
+      <PainelAvaliacoes sistema={sistema} editavel={editavel} />
       <PainelTecnologias sistemaId={sistema.id} editavel={editavel} />
       <PainelDependencias sistemaId={sistema.id} editavel={editavel} />
       <PainelDependentes sistemaId={sistema.id} />

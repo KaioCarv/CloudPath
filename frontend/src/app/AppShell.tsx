@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import {
   CircleUser,
+  ClipboardCheck,
   LogOut,
   Menu,
   Server,
@@ -24,6 +25,12 @@ const ITENS: Item[] = [
     rotulo: 'Inventário',
     para: '/sistemas',
     Icone: Server,
+    perfis: ['ADMINISTRADOR', 'ANALISTA', 'GESTOR'],
+  },
+  {
+    rotulo: 'Avaliações',
+    para: '/avaliacoes',
+    Icone: ClipboardCheck,
     perfis: ['ADMINISTRADOR', 'ANALISTA', 'GESTOR'],
   },
   {

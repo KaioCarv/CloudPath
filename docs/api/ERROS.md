@@ -30,6 +30,11 @@ Formato `application/problem+json` (RFC 9457):
 | `MODELO_PUBLICADO` | 409 | Alteração ou publicação de modelo já publicado, inclusive o global |
 | `MODELO_INVALIDO` | 409 | Publicação de árvore com problemas. Traz `problemas`: `tipo`, `no` e `mensagem` de cada um |
 | `IDENTIFICADOR_EM_USO` | 409 | Identificador de modelo já usado na organização ou pelo modelo global |
+| `SOMENTE_O_AUTOR` | 403 | Quem responde ou conclui não é o autor da avaliação |
+| `AVALIACAO_CONCLUIDA` | 409 | Alteração ou conclusão de avaliação já concluída |
+| `AVALIACAO_PENDENTE` | 409 | Conclusão com critério sem resposta ou desconhecido. Traz `proximo`, o código do critério |
+| `CRITERIO_FORA_DO_CAMINHO` | 409 | O critério é do modelo, mas não está no caminho nem é o próximo |
+| `SISTEMA_EXCLUIDO` | 409 | O sistema da avaliação saiu do inventário |
 | `EMAIL_NAO_ENVIADO` | 503 | O servidor SMTP não aceitou o convite |
 | `MUITAS_TENTATIVAS` | 429 | Limite de login ou de pedidos de senha. Traz `Retry-After`, em segundos |
 | `ERRO_INTERNO` | 500 | Falha não prevista. Informe o `correlacaoId` |
