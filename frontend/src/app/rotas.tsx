@@ -21,6 +21,8 @@ import { EditarSistemaPage } from '../features/inventory/EditarSistemaPage';
 import { NovoSistemaPage } from '../features/inventory/NovoSistemaPage';
 import { SistemaPage } from '../features/inventory/SistemaPage';
 import { SistemasPage } from '../features/inventory/SistemasPage';
+import { CompararPage } from '../features/review/CompararPage';
+import { RelatorioPage } from '../features/review/RelatorioPage';
 import { AppShell } from './AppShell';
 
 function AreaAutenticada() {
@@ -139,6 +141,8 @@ export const rotas: RouteObject[] = [
         children: [
           { index: true, element: <AvaliacoesPage /> },
           { path: ':id', element: <AvaliacaoPage /> },
+          { path: ':id/relatorio', element: <RelatorioPage /> },
+          { path: ':id/comparar', element: <CompararPage /> },
         ],
       },
       {

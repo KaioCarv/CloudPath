@@ -121,6 +121,10 @@ test('usuário inexistente tem mensagem própria', async () => {
   });
   abrir(`/usuarios/${id}`);
   expect(await screen.findByText('Usuário não encontrado')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Voltar para Usuários' })).toHaveAttribute(
+    'href',
+    '/usuarios',
+  );
 });
 
 test('sair volta ao login; falha avisa que a sessão continua aberta', async () => {

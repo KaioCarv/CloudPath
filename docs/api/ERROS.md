@@ -34,6 +34,9 @@ Formato `application/problem+json` (RFC 9457):
 | `AVALIACAO_CONCLUIDA` | 409 | Alteração ou conclusão de avaliação já concluída |
 | `AVALIACAO_PENDENTE` | 409 | Conclusão com critério sem resposta ou desconhecido. Traz `proximo`, o código do critério |
 | `CRITERIO_FORA_DO_CAMINHO` | 409 | O critério é do modelo, mas não está no caminho nem é o próximo |
+| `AVALIACAO_NAO_CONCLUIDA` | 409 | Revisão, pré-requisito ou relatório de avaliação em rascunho |
+| `AUTOR_NAO_REVISA` | 403 | O autor tenta revisar a própria avaliação ou analisar a restrição dela |
+| `PRE_REQUISITO_PENDENTE` | 409 | Falta pré-requisito para aprovar a estratégia. Traz `pendencias`, os tipos que faltam |
 | `SISTEMA_EXCLUIDO` | 409 | O sistema da avaliação saiu do inventário |
 | `EMAIL_NAO_ENVIADO` | 503 | O servidor SMTP não aceitou o convite |
 | `MUITAS_TENTATIVAS` | 429 | Limite de login ou de pedidos de senha. Traz `Retry-After`, em segundos |

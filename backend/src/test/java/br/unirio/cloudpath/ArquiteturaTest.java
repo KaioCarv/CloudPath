@@ -23,7 +23,7 @@ class ArquiteturaTest {
         noClasses().that().resideInAPackage(RAIZ + ".shared..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         RAIZ + ".identity..", RAIZ + ".inventory..", RAIZ + ".decisionmodel..",
-                        RAIZ + ".assessment..", RAIZ + ".audit..")
+                        RAIZ + ".assessment..", RAIZ + ".review..", RAIZ + ".audit..")
                 .check(CLASSES);
     }
 
@@ -47,7 +47,7 @@ class ArquiteturaTest {
         noClasses().that().resideInAPackage(RAIZ + ".*.application..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         RAIZ + ".identity.web..", RAIZ + ".inventory.web..", RAIZ + ".decisionmodel.web..",
-                        RAIZ + ".assessment.web..")
+                        RAIZ + ".assessment.web..", RAIZ + ".review.web..")
                 .check(CLASSES);
     }
 
@@ -67,6 +67,19 @@ class ArquiteturaTest {
         noClasses().that().resideInAPackage(RAIZ + ".assessment..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         RAIZ + ".identity..", RAIZ + ".inventory.infrastructure..", RAIZ + ".decisionmodel.infrastructure..")
+                .check(CLASSES);
+    }
+
+    /** A revisão lê a avaliação; a avaliação não conhece a revisão, e por isso não pode ser alterada por ela. */
+    @Test
+    void revisaoFicaAcimaDaAvaliacao() {
+        noClasses().that().resideOutsideOfPackage(RAIZ + ".review..")
+                .should().dependOnClassesThat().resideInAPackage(RAIZ + ".review..")
+                .check(CLASSES);
+        noClasses().that().resideInAPackage(RAIZ + ".review..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        RAIZ + ".identity..", RAIZ + ".assessment.infrastructure..", RAIZ + ".inventory.infrastructure..",
+                        RAIZ + ".decisionmodel.infrastructure..")
                 .check(CLASSES);
     }
 

@@ -203,3 +203,48 @@ Um teste do I4 mudou de comando: `truncate` do modelo passou a usar `cascade`, p
 - Desempenho com muitas avaliações: I7.
 - Leitor de tela, Lighthouse e outros navegadores além do Chromium.
 - actionlint não foi repetido, pois o workflow não mudou. CI do GitHub: depende de push.
+
+## Incremento 6, 2026-12-24
+
+Mesmo ambiente do I5. O E2E usou uma stack isolada, com volume e senhas novos.
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Backend | `./mvnw verify` | 554 testes, 0 falhas |
+| Frontend | `npm run verificar` | Formato, lint, tipos e build sem erros; 62 testes, 0 falhas |
+| E2E e axe | `npm run e2e` | 48 testes (24 em 1280 px e 24 em 375 px), 0 falhas, em duas rodadas; a segunda após as correções 1 e 2 |
+| Atualização do I5 para o I6 | Banco criado pela imagem do I5, com 2 avaliações concluídas e 1 rascunho, depois a do I6 | Migration `V6` aplicada; conteúdo de 13 tabelas idêntico antes e depois, sem contar as duas colunas novas |
+| Avaliações concluídas no I5 | Relatório e revisão pela API do I6 | Sem declaração, como previsto (L35). Replatform foi confirmada; Retire foi recusada por falta de plano e verificação |
+| Relatório impresso | PDF gerado pelo Chromium a partir da página | Sem navegação nem botões; páginas inspecionadas |
+| Imagens do backend e do frontend | Trivy 0.77.0, HIGH e CRITICAL | 0 nas duas |
+| `pom.xml`, `package-lock.json`, Dockerfiles | Trivy 0.77.0, HIGH e CRITICAL, `--offline-scan` | 0 |
+| Segredos | gitleaks 8.30.1, modo `dir` | Nenhum encontrado |
+| Log da API durante o E2E | Busca por e-mail, senha, cookie, link de senha e textos digitados | Nenhuma ocorrência |
+
+### Sabotagem controlada
+
+Em cópias temporárias. Cada proteção foi detectada por ao menos um teste:
+
+| Proteção removida ou alterada | Teste que falha |
+|---|---|
+| Banco: autor como revisor, autor na análise da restrição, alternativa igual, pré-requisito em rascunho, declaração na conclusão, só inserção nas duas tabelas e RLS de `revisao` | `EsquemaTest` |
+| Aplicação: autoria, DC11, exigência conforme a alternativa, auditoria | `RevisaoTest`, `RegrasDeAprovacaoTest` |
+| Aplicação: conferência de `versao` | `RevisaoTest`, após a correção 3 |
+| Sequência única das revisões e tradução do conflito em 409 | `RevisaoTest`, após a correção 4 |
+| Perfis das rotas de revisão e situação `REVISADA` | `AutorizacaoRotasTest`, `RevisaoTest` |
+
+### Defeitos encontrados e corrigidos
+
+1. **Comparação cortada em 375 px.** A avaliação B e o resultado da comparação ficavam fora da tela, atrás de rolagem. O resultado passou para baixo do nome do item, e o E2E confere que a tabela não rola. Visto na inspeção das capturas.
+2. **PDF sem margens**, com o conteúdo junto ao corte da página. Visto na inspeção do arquivo.
+3. **Teste ausente:** nada cobria uma `versao` à frente da atual, que criaria um salto na sequência das revisões. O código já a recusava.
+4. **Teste de concorrência que não provava nada:** passava mesmo sem a restrição do banco, porque as duas requisições raramente coincidiam. Agora uma revisão fica gravada e não confirmada enquanto a outra chega.
+
+Depois dessas correções, os links de retorno viraram o botão "Voltar" em todas as páginas internas, a pedido dos autores. `npm run verificar` (62 testes) e `npm run e2e` (48 testes) foram repetidos, com 0 falhas.
+
+### Não verificado
+
+- Impressão em outros navegadores além do Chromium.
+- Desempenho com muitas avaliações e revisões: I7.
+- Leitor de tela e Lighthouse.
+- actionlint não foi repetido, pois o workflow não mudou. CI do GitHub: depende de push.

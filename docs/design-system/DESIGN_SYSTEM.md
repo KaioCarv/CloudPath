@@ -64,6 +64,7 @@ O tema padrão do Tailwind foi desligado. Só existem as cores abaixo.
 | `Skeleton` | Pronto | Acompanha texto "Carregando" para leitor de tela |
 | `EmptyState`, `ErrorState` | Pronto | Diz o que houve e o próximo passo. Erro mostra o código de correlação |
 | `PageHeader` | Pronto | Único `h1` e título da aba. Ações da página em `acoes` |
+| `BotaoVoltar` | Pronto | Seta e "Voltar", acima do título das páginas internas. É um link com aparência de botão; o destino é anunciado ao leitor de tela |
 | `DescriptionList` | Pronto | Dados de um registro. Campo opcional vazio aparece como "Não informado" |
 | `FilterBar` | Pronto | Aplica ao enviar. Filtros ficam na URL e voltam à primeira página |
 | `DataTable`, `Pagination` | Pronto | Legenda, cabeçalhos de coluna, rolagem horizontal focável. Página fica na URL |
@@ -75,7 +76,8 @@ O tema padrão do Tailwind foi desligado. Só existem as cores abaixo.
 | `QuestionCard` | Pronto, em `features/assessment` | Uma pergunta por vez. Nenhuma opção vem marcada, salvo a resposta vigente. Avisa o que deixa de valer antes de salvar. O foco vai à nova pergunta |
 | `EvidenceBlock` | Pronto, em `features/assessment` | Pergunta, resposta, justificativa e evidência, para leitura |
 | `BlocoRecomendacao` | Pronto, em `features/assessment` | Borda de 2 px em `primaria`, exclusiva da saída do modelo. Substitui o `StrategyBadge` previsto |
-| `ApprovalStatus` | Previsto (I6) | Componente de domínio, fora de `components/ui` |
+| `ApprovalStatus` | Pronto, em `features/review` | Situação da aprovação, sempre em texto. Divergir não é erro: usa tom neutro |
+| `PainelAprovacao` | Pronto, em `features/review` | Revisão vigente, anteriores e pré-requisitos. Diz o que falta e a quem cabe. Mostra só as ações de quem está conectado |
 
 O menu em telas menores usa o elemento nativo `<dialog>`, que prende e devolve o foco. O Radix, previsto no plano, injeta estilos em linha e exigiria afrouxar a CSP; será reavaliado quando houver componente que o justifique.
 
@@ -84,8 +86,13 @@ O menu em telas menores usa o elemento nativo `<dialog>`, que prende e devolve o
 | Conteúdo | Tratamento |
 |---|---|
 | Recomendação do modelo | Bloco principal, rótulo "Recomendação do modelo" e versão |
-| Revisão do gestor | Bloco próprio, com autor, data, decisão e motivo |
+| Revisão do gestor | Bloco próprio, borda de 1 px em `contorno`, com autor, data, decisão e motivo |
 | Explicação por IA (V3) | Área separada, borda tracejada, rótulo "Conteúdo gerado por IA" |
+
+## Relatório e comparação
+
+- O relatório é uma página comum com estilos de impressão: margens de 16 mm e 14 mm, sem navegação nem botões, título junto do conteúdo que o segue. O PDF é salvo pelo navegador.
+- Na comparação, "Igual" ou "Diferente" fica sob o nome do item, em texto. As avaliações A e B aparecem lado a lado também em 375 px, sem rolagem.
 
 ## Mensagens
 

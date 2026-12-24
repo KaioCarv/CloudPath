@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Badge } from '../../components/ui/Badge';
+import { BotaoVoltar } from '../../components/ui/BotaoVoltar';
 import type { StatusModelo } from './api';
 
 export const Status = ({ status }: { status: StatusModelo }) =>
@@ -14,11 +15,7 @@ export const LinkModelo = ({ modelo }: { modelo: { id: string; identificador: st
   </Link>
 );
 
-export const VoltarAosModelos = () => (
-  <Link to="/modelos" className="text-primaria-forte underline">
-    Modelos de decisão
-  </Link>
-);
+export const VoltarAosModelos = () => <BotaoVoltar para="/modelos" destino="Modelos de decisão" />;
 
 export const ListaDeProblemas = ({ problemas }: { problemas: string[] }) => (
   <ul aria-label="Problemas da árvore" className="mt-2 list-disc pl-5">

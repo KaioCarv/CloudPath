@@ -221,23 +221,13 @@ class AutenticacaoTest extends TesteDeApi {
             var login = comoApp(pessoa.organizacaoId(), c -> {
                 atualizar(c, "update usuario set senha_hash = 'outra' where id = ?", pessoa.id());
                 var futuro = executor.submit(() -> tentarLogin(pessoa.email(), Banco.SENHA, origemUnica()));
-                esperarBloqueio(c);
+                // O login já conferiu a senha antiga e aguarda a linha do usuário.
+                Banco.esperarBloqueio(c);
                 return futuro;
             });
             assertThat(login.get().getStatus()).isEqualTo(401);
         }
         assertThat(Banco.consultarComoApp(pessoa.organizacaoId(), "select count(*) from sessao")).containsExactly("0");
-    }
-
-    /** O login já conferiu a senha antiga e aguarda a linha do usuário. */
-    private static void esperarBloqueio(java.sql.Connection c) throws java.sql.SQLException {
-        for (int i = 0; i < 200; i++) {
-            if (!textos(c, "select 1 from pg_locks where not granted").isEmpty()) {
-                return;
-            }
-            textos(c, "select pg_sleep(0.05)");
-        }
-        throw new AssertionError("O login não aguardou a alteração da senha");
     }
 
     @Test

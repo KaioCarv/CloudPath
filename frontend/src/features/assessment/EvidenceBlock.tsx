@@ -1,10 +1,29 @@
 import type { CriterioRespondido } from './api';
 import { NOME_VALOR } from './rotulos';
 
-/** Resposta a um critério, para leitura: pergunta, valor e o que a sustenta. */
-export function EvidenceBlock({ resposta: r }: { resposta: CriterioRespondido }) {
+export function RespostasDoCaminho({ caminho }: { caminho: CriterioRespondido[] }) {
   return (
-    <li className="px-4 py-3">
+    <section aria-labelledby="respostas" className="mt-8">
+      <h2 id="respostas" className="text-secao mb-3 font-semibold">
+        Respostas do caminho
+      </h2>
+      {caminho.length === 0 ? (
+        <p className="text-texto-secundario">Nenhum critério respondido.</p>
+      ) : (
+        <ol className="border-divisoria rounded-painel bg-superficie divide-divisoria divide-y border">
+          {caminho.map((c) => (
+            <EvidenceBlock key={c.criterio} resposta={c} />
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+/** Resposta a um critério, para leitura: pergunta, valor e o que a sustenta. */
+function EvidenceBlock({ resposta: r }: { resposta: CriterioRespondido }) {
+  return (
+    <li className="break-inside-avoid px-4 py-3">
       <p className="text-texto-secundario text-pequeno">
         {r.criterio} · {r.dimensao}
       </p>

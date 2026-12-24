@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
+import { BotaoVoltar } from '../../components/ui/BotaoVoltar';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useCriarUsuario } from './api';
 import { FormularioUsuario } from './FormularioUsuario';
@@ -11,11 +12,7 @@ export function NovoUsuarioPage() {
       <PageHeader
         titulo="Novo usuário"
         descricao="A pessoa receberá um e-mail com um link para definir a própria senha."
-        acima={
-          <Link to="/usuarios" className="text-primaria-forte underline">
-            Usuários
-          </Link>
-        }
+        acima={<BotaoVoltar para="/usuarios" destino="Usuários" />}
       />
       <FormularioUsuario
         rotuloEnviar="Criar e convidar"

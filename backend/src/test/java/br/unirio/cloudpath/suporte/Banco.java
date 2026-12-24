@@ -246,8 +246,43 @@ public final class Banco {
 
     public static int concluir(Connection conexao, UUID avaliacao) throws SQLException {
         return atualizar(conexao, """
-                update avaliacao set status = 'CONCLUIDA', concluida_em = now() where id = ?
+                update avaliacao set status = 'CONCLUIDA', concluida_em = now(), restricao_conhecida = 'NAO' where id = ?
                 """, avaliacao);
+    }
+
+    /** Concluída com DC1 = SIM e recomendação RETAIN. O modelo é o de {@link #modelo}. */
+    public static UUID avaliacaoConcluida(UUID organizacao, UUID sistema, UUID modelo, UUID autor)
+            throws SQLException {
+        UUID id = avaliacao(organizacao, sistema, modelo, autor);
+        comoApp(organizacao, c -> responder(c, id, "DC1", "SIM") + recomendar(c, id) + concluir(c, id));
+        return id;
+    }
+
+    public static int revisar(Connection conexao, UUID avaliacao, int numero, UUID gestor) throws SQLException {
+        return atualizar(conexao, """
+                insert into revisao (organizacao_id, recomendacao_id, numero, gestor_id, decisao, revisada_em)
+                select organizacao_id, id, ?, ?, 'CONFIRMA', now() from recomendacao where avaliacao_id = ?
+                """, numero, gestor, avaliacao);
+    }
+
+    public static int preRequisito(Connection conexao, UUID avaliacao, String tipo, UUID responsavel)
+            throws SQLException {
+        return atualizar(conexao, """
+                insert into pre_requisito_aprovacao
+                    (organizacao_id, avaliacao_id, tipo, descricao, responsavel_id, registrado_em)
+                select organizacao_id, id, ?, 'Sintético', ?, now() from avaliacao where id = ?
+                """, tipo, responsavel, avaliacao);
+    }
+
+    /** Espera até que outra transação aguarde uma trava, por exemplo a desta conexão. */
+    public static void esperarBloqueio(Connection conexao) throws SQLException {
+        for (int i = 0; i < 200; i++) {
+            if (!textos(conexao, "select 1 from pg_locks where not granted").isEmpty()) {
+                return;
+            }
+            textos(conexao, "select pg_sleep(0.05)");
+        }
+        throw new AssertionError("Nenhuma transação ficou aguardando");
     }
 
     public static List<String> acoesAuditadas(UUID organizacao) throws SQLException {

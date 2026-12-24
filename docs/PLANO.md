@@ -1,6 +1,6 @@
 # Plano de implementação do CloudPath
 
-- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores. I4 autorizado em 2026-12-24, com D1 aprovada. I5 autorizado em 2026-12-24, com D4 aprovada
+- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores. I4 autorizado em 2026-12-24, com D1 aprovada. I5 autorizado em 2026-12-24, com D4 aprovada. I6 autorizado em 2026-12-24, com D3 e D6 aprovadas
 - **Data:** 2026-12-22
 - **Base:** PDF v0.3, Prompt Mestre e [ADR 0001](decisions/0001-dc6-rearchitect-refactor.md)
 - **Requisitos e testes:** [matriz de rastreabilidade](specification/RASTREABILIDADE.md)
@@ -56,6 +56,11 @@ O diretório contém apenas o PDF e o Prompt Mestre. Não há código, Git, `CLA
 | L30 | Não há regra para vários rascunhos do mesmo sistema nem para excluir rascunho | Vários são permitidos; a situação segue o criado por último (D5). Sem exclusão no MVP |
 | L31 | Não está dito o que ocorre com o rascunho de um sistema excluído | Fica somente para leitura (409). O histórico continua consultável |
 | L32 | O PDF não detalha o snapshot do ativo | Dados do sistema, tecnologias, dependências e quem depende dele. Gravado na criação e substituído na conclusão |
+| L33 | O PDF prevê várias revisões por recomendação, sem dizer qual vale | Vale a última. As anteriores ficam no histórico, sem alteração |
+| L34 | A D3 não diz se a restrição declarada precisa ser descrita | Com "Sim", a descrição é obrigatória: sem ela, o gestor não teria o que analisar |
+| L35 | Avaliações concluídas antes do I6 não têm declaração de restrição e não podem mudar | Aparecem como "Não declarada", com o mesmo aviso de "Não verificada" |
+| L36 | Não está dito como corrigir um pré-requisito já registrado | Novo registro; o anterior permanece. Assim, sabe-se o que o gestor tinha à vista ao decidir |
+| L37 | Não está dito se um sistema excluído ainda recebe revisão | Não recebe (409), como no L31. Histórico e relatório continuam disponíveis |
 
 ## 3. Arquitetura e stack
 
@@ -164,8 +169,9 @@ Acréscimos ao PDF:
 | `sistema_situacao` (visão) | situação da avaliação mais recente, derivada | D5; não há valor gravado que possa ficar desatualizado |
 | `sistema` | `nome_busca`, calculado pelo banco | Busca e ordenação sem distinguir maiúsculas e acentos |
 | `resposta` | `invalidada_em` | RN03: guarda o texto digitado sem influenciar o motor |
-| `avaliacao` | `restricao_conhecida` (SIM, NAO, NAO_VERIFICADA) | L2 |
-| `pre_requisito_aprovacao` | tipo, situação, descrição, evidência, responsável, data | L2, L3 |
+| `avaliacao` | `restricao_conhecida` (SIM, NAO, NAO_VERIFICADA), `restricao_descricao` | L2, L34 |
+| `pre_requisito_aprovacao` | tipo, descrição, evidência, responsável, data. Só inserção. A situação é derivada: há registro ou não | L2, L3, L36 |
+| `revisao` | `numero`, em sequência por recomendação; impede que duas revisões simultâneas se sobreponham | L33 |
 | `modelo_decisao` | `identificador`, `descricao`, `modelo_base_id`; `organizacao_id` nulo no modelo global | D1, L24, L26 |
 | Tabelas filhas | `organizacao_id` e FK composta; em `no_decisao` e `transicao`, a organização é a do modelo (ADR 0006) | RLS e isolamento em todos os níveis |
 | `sistema`, `no_decisao`, `avaliacao` | UNIQUE de apoio às FKs compostas | Exigido pelo PostgreSQL |
@@ -193,8 +199,9 @@ Rotas do PDF mantidas, com estes complementos (L12):
 | inventory | `GET`, `POST`, `PATCH`, `DELETE` em `/api/sistemas/{id}/tecnologias` e `/dependencias`. `?sentido=ENTRADA` lista quem depende do sistema | Leitura: admin, analista, gestor. Escrita: analista |
 | decisionmodel | `GET`, `PATCH /api/modelos/{id}`; `POST /api/modelos/{id}/validar` | Admin. Analista e gestor só leem publicados |
 | assessment | `GET /api/avaliacoes`, `GET /api/avaliacoes/{id}`, `GET /api/sistemas/{id}/avaliacoes` | Admin, analista, gestor |
-| review | `GET /api/avaliacoes/{id}/revisoes` | Admin, analista, gestor |
-| review | `GET`, `POST`, `PATCH /api/avaliacoes/{id}/pre-requisitos` | Conforme D3 |
+| review | `GET /api/avaliacoes/{id}/revisoes`, com situação, pré-requisitos e histórico; `GET /api/avaliacoes/{id}/relatorio` | Admin, analista, gestor |
+| review | `POST /api/avaliacoes/{id}/pre-requisitos/plano-desativacao` e `/verificacao-dependencias` | Analista |
+| review | `POST /api/avaliacoes/{id}/pre-requisitos/analise-restricao` | Gestor, exceto o autor |
 | audit | `GET /api/auditoria` | Admin |
 
 Padrões:
@@ -343,7 +350,7 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 - [x] Edição concorrente do mesmo ativo: a segunda gravação recebe 409 (T17).
 - [x] 401, 403 e 404 em todas as rotas, inclusive item aninhado sob outro sistema (T10).
 - [x] Filtros por nome, ambiente e criticidade, com paginação.
-- [ ] Filtro por situação: funciona, mas até o I5 todo sistema está "Sem avaliação". As demais situações só poderão ser comprovadas com avaliações reais (I5 e I6).
+- [x] Filtro por situação, comprovado com avaliações reais no I5 e no I6.
 - [x] Valores e campos obrigatórios da D13, exigidos na tela, na API e no banco.
 - [x] Exclusão recusada com a lista dos dependentes; dependências da origem excluída ocultas, mas preservadas.
 - [x] Exclusão lógica; exclusão e novo vínculo simultâneos não deixam dependência para ativo excluído.
@@ -400,6 +407,32 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 
 **Fora do I5:** declaração de restrição conhecida e pré-requisitos (D3), revisão, relatório e comparação entre avaliações (I6); ajuda própria de cada critério, que exigiria conteúdo no modelo.
 
+### 8.6 Sexto incremento (I6)
+
+**Fatia:** o analista conclui declarando se conhece restrição; o gestor vê o que falta, registra o parecer e confirma ou diverge; a recomendação original permanece ao lado da decisão. Qualquer perfil com acesso compara duas avaliações do mesmo sistema e emite o relatório.
+
+1. Decisões D3 e D6 e lacunas L33 a L37.
+2. Migration `V6`: declaração de restrição, `pre_requisito_aprovacao`, `revisao`, triggers, RLS e situação `REVISADA`.
+3. Módulo `review`: regras de aprovação, pré-requisitos, revisão e relatório.
+4. Rotas de revisão, pré-requisitos e relatório; filtro por situação na lista de avaliações.
+5. Telas: declaração na conclusão, revisão, relatório imprimível e comparação.
+
+**Aceite do I6**, verificado em 2026-12-24 ([resultados](testing/RESULTADOS.md))
+
+- [x] Divergência exige motivo e alternativa, e a recomendação original permanece (T11, RN05).
+- [x] Autor não revisa a própria avaliação, mesmo sendo gestor: 403 na API e recusa no banco (T19, RN11).
+- [x] Restrição declarada, ou DC11 = SIM, bloqueia a aprovação até o parecer (RN06). "Não verificada" só avisa.
+- [x] Retire exige plano e verificação das dependências, também quando é a alternativa do gestor (RN07).
+- [x] Revisões e pré-requisitos imunes a UPDATE e DELETE por SQL, inclusive do dono das tabelas.
+- [x] Revisões simultâneas: uma é gravada e a outra recebe 409.
+- [x] Situação `REVISADA` no inventário e nos filtros; bloqueada conta como aguardando (D5).
+- [x] Duas avaliações do mesmo sistema comparadas item a item (RF11).
+- [x] Relatório com ativo, versão, respostas, caminho e revisão, impresso em PDF pelo navegador ou em JSON (RF13, D6).
+- [x] Avaliações do I5 preservadas pela migration.
+- [x] Outra organização recebe 404 (T10). Fluxos sem violações no axe, em 1280 px e 375 px.
+
+**Fora do I6:** consulta da auditoria pela interface. A rota `GET /api/auditoria`, da seção 5, não consta do PDF nem foi atribuída a um incremento; a trilha é gravada desde o I1.
+
 ## 9. Decisões da dupla
 
 | # | Decisão | Recomendação | Prazo |
@@ -411,8 +444,8 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 | **D13** | Valores, obrigatoriedade e exclusão no inventário (L21, L22) | **Definida pelos autores em 2026-12-23.** Ver abaixo | Decidida |
 | **D1** | Escopo dos modelos | **Aprovada em 2026-12-24:** `WER-2025-v1` global e somente leitura; novas versões pertencem à organização que as criou ([ADR 0006](decisions/0006-escopo-dos-modelos.md)) | Decidida |
 | **D4** | Quem edita uma avaliação | **Aprovada em 2026-12-24:** só o autor responde e conclui; os demais perfis com acesso consultam | Decidida |
-| D3 | Aprovação com RN06 e RN07 | Ver abaixo | Antes do I6 |
-| D6 | Formato do relatório | Página imprimível, salva em PDF pelo navegador, além do JSON | Antes do I6 |
+| **D3** | Aprovação com RN06 e RN07 | **Aprovada em 2026-12-24.** Ver abaixo ([ADR 0007](decisions/0007-pre-requisitos-de-aprovacao.md)) | Decidida |
+| **D6** | Formato do relatório | **Aprovada em 2026-12-24:** página imprimível, salva em PDF pelo navegador, além do JSON | Decidida |
 | D10 | Retenção de auditoria, sessões e ativos excluídos | Definir com o orientador | Antes do I7 |
 | D8 | Permissões da V2 e da V3 | Definir por função; negar até lá | Antes da V2 |
 | D9 | Operação do estudo e autorização da exportação | Definir no protocolo | Antes da V2 |
@@ -443,7 +476,7 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 - Se outro sistema não excluído depender dele, a resposta é 409 com a lista dos dependentes.
 - As dependências de que ele é a origem ficam ocultas junto com ele, sem serem apagadas.
 
-**D3, proposta para aprovação**
+**D3, detalhamento** (aprovado em 2026-12-24)
 
 1. Antes de concluir, o analista declara se conhece restrição legal ou contratual: sim, não ou não verificada. A declaração não altera a árvore.
 2. "Sim", ou DC11 = SIM, cria uma pendência de análise da restrição. "Não verificada" gera aviso visível, sem bloquear, porque RN06 trata de restrição conhecida.

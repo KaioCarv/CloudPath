@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { BotaoVoltar } from '../../components/ui/BotaoVoltar';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/Estados';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { temCodigo } from '../../lib/erros';
 import { useAlterarModelo, type Modelo } from './api';
 import { ConsultaModelo } from './ConsultaModelo';
-import { LinkModelo } from './Elementos';
 import { FormularioModelo } from './FormularioModelo';
 
 type Props = { modelo: Modelo; recarregar: () => Promise<Modelo | undefined> };
@@ -30,7 +30,7 @@ function Edicao({ modelo, recarregar }: Props) {
       <PageHeader
         titulo={`Editar ${base.identificador}`}
         descricao="O rascunho pode ser salvo incompleto. A árvore é verificada ao validar e ao publicar."
-        acima={<LinkModelo modelo={base} />}
+        acima={<BotaoVoltar para={`/modelos/${base.id}`} destino={base.identificador} />}
       />
       {base.status === 'PUBLICADO' ? (
         <EmptyState titulo="Modelo publicado não pode ser alterado">

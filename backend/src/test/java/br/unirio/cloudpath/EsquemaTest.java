@@ -73,7 +73,8 @@ class EsquemaTest extends TesteDeApi {
 
     @ParameterizedTest
     @ValueSource(strings = {"organizacao", "usuario", "usuario_perfil", "sessao", "token_redefinicao", "auditoria",
-        "sistema", "tecnologia_sistema", "dependencia", "avaliacao", "resposta", "recomendacao"})
+        "sistema", "tecnologia_sistema", "dependencia", "avaliacao", "resposta", "recomendacao", "pre_requisito_aprovacao",
+        "revisao"})
     void T10_semContextoOuComContextoAlheioNaoHaLinhas(String tabela) throws Exception {
         UUID orgA = Banco.organizacao();
         UUID orgB = Banco.organizacao();
@@ -83,7 +84,10 @@ class EsquemaTest extends TesteDeApi {
         UUID sistemaA = Banco.sistema(orgA, "Sistema");
         Banco.tecnologia(orgA, sistemaA);
         Banco.dependencia(orgA, sistemaA, null);
-        avaliacaoConcluida(orgA);
+        UUID concluida = avaliacaoConcluida(orgA);
+        UUID gestorA = Banco.pessoa(orgA, Perfil.GESTOR).id();
+        comoApp(orgA, c -> Banco.preRequisito(c, concluida, "ANALISE_RESTRICAO", gestorA)
+                + Banco.revisar(c, concluida, 1, gestorA));
         String coluna = tabela.equals("organizacao") ? "id" : "organizacao_id";
         String total = "select count(*) from " + tabela;
         String deA = total + " where " + coluna + " = ?";
@@ -179,6 +183,9 @@ class EsquemaTest extends TesteDeApi {
         "delete from resposta", "update resposta set no_id = gen_random_uuid()",
         "delete from recomendacao", "update recomendacao set estrategia = 'RETIRE'",
         "truncate avaliacao, resposta, recomendacao",
+        "delete from revisao", "update revisao set motivo = 'X'", "truncate revisao",
+        "delete from pre_requisito_aprovacao", "update pre_requisito_aprovacao set descricao = 'X'",
+        "truncate pre_requisito_aprovacao",
         "insert into modelo_decisao (id, identificador, descricao, criado_em, atualizado_em)"
                 + " values (gen_random_uuid(), 'Global-2', 'D', now(), now())"})
     void aplicacaoTemPrivilegiosMinimos(String comando) throws SQLException {
@@ -474,6 +481,7 @@ class EsquemaTest extends TesteDeApi {
     @ValueSource(strings = {
         "update avaliacao set atualizada_em = now() where id = ?",
         "update avaliacao set status = 'RASCUNHO', concluida_em = null where id = ?",
+        "update avaliacao set restricao_conhecida = 'NAO_VERIFICADA' where id = ?",
         "update avaliacao set snapshot_ativo = '{}' where id = ?", "delete from avaliacao where id = ?",
         "update resposta set valor = 'NAO' where avaliacao_id = ?",
         "update resposta set invalidada_em = now() where avaliacao_id = ?",
@@ -498,7 +506,8 @@ class EsquemaTest extends TesteDeApi {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"truncate avaliacao, resposta, recomendacao", "truncate resposta", "truncate recomendacao"})
+    @ValueSource(strings = {"truncate avaliacao, resposta, recomendacao, revisao, pre_requisito_aprovacao",
+        "truncate resposta", "truncate recomendacao cascade"})
     void T16_nemODonoEsvaziaAsAvaliacoes(String comando) {
         assertarNegado(() -> comoDono(null, c -> atualizar(c, comando)));
     }
@@ -554,13 +563,116 @@ class EsquemaTest extends TesteDeApi {
         assertThat(Banco.consultarComoApp(org, situacao, sistema)).containsExactly("EM_RASCUNHO");
         comoApp(org, c -> Banco.recomendar(c, terceira) + Banco.concluir(c, terceira));
         assertThat(Banco.consultarComoApp(org, situacao, sistema)).containsExactly("AGUARDANDO_REVISAO");
+        // Revisar uma avaliação antiga não muda a situação; revisar a última, sim.
+        UUID gestor = Banco.pessoa(org, Perfil.GESTOR).id();
+        comoApp(org, c -> Banco.revisar(c, segunda, 1, gestor));
+        assertThat(Banco.consultarComoApp(org, situacao, sistema)).containsExactly("AGUARDANDO_REVISAO");
+        comoApp(org, c -> Banco.revisar(c, terceira, 1, gestor));
+        assertThat(Banco.consultarComoApp(org, situacao, sistema)).containsExactly("REVISADA");
+        Banco.avaliacao(org, sistema, modelo, autor);
+        assertThat(Banco.consultarComoApp(org, situacao, sistema)).containsExactly("EM_RASCUNHO");
+    }
+
+    @Test
+    void D3_conclusaoExigeDeclaracaoCoerenteERascunhoNaoATem() throws SQLException {
+        UUID org = Banco.organizacao();
+        UUID autor = Banco.pessoa(org, Perfil.ANALISTA).id();
+        UUID id = Banco.avaliacao(org, Banco.sistema(org, "Sistema"), Banco.modelo(org, true), autor);
+        String concluir = "update avaliacao set status = 'CONCLUIDA', concluida_em = now()";
+        assertarNegado(() -> comoApp(org, c -> Banco.recomendar(c, id) + atualizar(c, concluir)));
+        for (String declaracao : List.of("restricao_conhecida = 'SIM'", "restricao_conhecida = 'TALVEZ'",
+                "restricao_conhecida = 'SIM', restricao_descricao = ' '",
+                "restricao_conhecida = 'NAO', restricao_descricao = 'X'")) {
+            assertarErro("23514", () -> comoApp(org,
+                    c -> Banco.recomendar(c, id) + atualizar(c, concluir + ", " + declaracao)));
+        }
+        assertarErro("23514", () -> comoApp(org, c -> atualizar(c, "update avaliacao set restricao_conhecida = 'NAO'")));
+        assertarErro("23514", () -> comoApp(org, c -> atualizar(c, "update avaliacao set restricao_descricao = 'X'")));
+        int gravadas = comoApp(org, c -> Banco.recomendar(c, id)
+                + atualizar(c, concluir + ", restricao_conhecida = 'SIM', restricao_descricao = 'Contrato'"));
+        assertThat(gravadas).isEqualTo(2);
+    }
+
+    /** T11 e RN05 no banco: revisão e pré-requisito só são acrescentados, também pelo dono. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "update revisao set decisao = 'DIVERGE', estrategia_alternativa = 'REHOST', motivo = 'X'", "delete from revisao",
+        "update pre_requisito_aprovacao set descricao = 'X'", "delete from pre_requisito_aprovacao"})
+    void RN05_revisaoEPreRequisitoSaoSomenteInsercao(String comando) throws SQLException {
+        UUID org = Banco.organizacao();
+        UUID gestor = Banco.pessoa(org, Perfil.GESTOR).id();
+        UUID id = avaliacaoConcluida(org);
+        comoApp(org, c -> Banco.preRequisito(c, id, "ANALISE_RESTRICAO", gestor) + Banco.revisar(c, id, 1, gestor));
+        assertarNegado(() -> comoApp(org, c -> atualizar(c, comando)));
+        assertarNegado(() -> comoDono(org, c -> atualizar(c, comando)));
+    }
+
+    @Test
+    void RN11_bancoRecusaOAutorComoRevisorOuAnalistaDaRestricao() throws SQLException {
+        UUID org = Banco.organizacao();
+        UUID autor = Banco.pessoa(org, Perfil.ANALISTA, Perfil.GESTOR).id();
+        UUID id = Banco.avaliacaoConcluida(org, Banco.sistema(org, "Sistema"), Banco.modelo(org, true), autor);
+        for (Banco.Operacao<Integer> acao : List.<Banco.Operacao<Integer>>of(
+                c -> Banco.revisar(c, id, 1, autor), c -> Banco.preRequisito(c, id, "ANALISE_RESTRICAO", autor))) {
+            assertarNegado(() -> comoApp(org, acao));
+            assertarNegado(() -> comoDono(org, acao));
+        }
+        // Plano e verificação cabem ao analista, inclusive ao autor.
+        int gravados = comoApp(org, c -> Banco.preRequisito(c, id, "PLANO_DESATIVACAO", autor)
+                + Banco.preRequisito(c, id, "VERIFICACAO_DEPENDENCIAS", autor));
+        assertThat(gravados).isEqualTo(2);
+    }
+
+    @Test
+    void RN05_bancoExigeAlternativaDiferenteEMotivoNaDivergencia() throws SQLException {
+        UUID org = Banco.organizacao();
+        UUID gestor = Banco.pessoa(org, Perfil.GESTOR).id();
+        UUID id = avaliacaoConcluida(org);
+        String inserir = "insert into revisao (organizacao_id, recomendacao_id, numero, gestor_id, revisada_em, decisao,"
+                + " estrategia_alternativa, motivo) select organizacao_id, id, 1, ?, now(), %s from recomendacao"
+                + " where avaliacao_id = ?";
+        for (String valores : List.of("'DIVERGE', null, 'M'", "'DIVERGE', 'REHOST', null", "'DIVERGE', 'REHOST', ' '",
+                "'DIVERGE', 'RETAIN', 'M'", "'DIVERGE', 'REBUILD', 'M'", "'CONFIRMA', 'REHOST', 'M'",
+                "'TALVEZ', null, null")) {
+            assertarErro("23514", () -> comoApp(org, c -> atualizar(c, inserir.formatted(valores), gestor, id)));
+        }
+        int gravadas = comoApp(org, c -> atualizar(c, inserir.formatted("'DIVERGE', 'REHOST', 'M'"), gestor, id));
+        assertThat(gravadas).isEqualTo(1);
+        assertarErro("23505", () -> comoApp(org, c -> Banco.revisar(c, id, 1, gestor)));
+    }
+
+    @Test
+    void T10_revisaoEPreRequisitoNaoCruzamOrganizacoes() throws SQLException {
+        UUID org = Banco.organizacao();
+        UUID outra = Banco.organizacao();
+        UUID id = avaliacaoConcluida(org);
+        UUID gestor = Banco.pessoa(org, Perfil.GESTOR).id();
+        UUID gestorAlheio = Banco.pessoa(outra, Perfil.GESTOR).id();
+        assertarErro("23503", () -> comoApp(org, c -> Banco.revisar(c, id, 1, gestorAlheio)));
+        assertarErro("23503", () -> comoApp(org, c -> Banco.preRequisito(c, id, "PLANO_DESATIVACAO", gestorAlheio)));
+        UUID recomendacao = UUID.fromString(
+                Banco.consultarComoApp(org, "select id from recomendacao where avaliacao_id = ?", id).getFirst());
+        String revisar = "insert into revisao (organizacao_id, recomendacao_id, numero, gestor_id, decisao, revisada_em)"
+                + " values (?, ?, 1, ?, 'CONFIRMA', now())";
+        assertarErro("23503", () -> comoApp(outra, c -> atualizar(c, revisar, outra, recomendacao, gestorAlheio)));
+        assertarNegado(() -> comoApp(outra, c -> atualizar(c, revisar, org, recomendacao, gestor)));
+        String registrar = "insert into pre_requisito_aprovacao (organizacao_id, avaliacao_id, tipo, descricao,"
+                + " responsavel_id, registrado_em) values (?, ?, 'PLANO_DESATIVACAO', 'X', ?, now())";
+        assertarErro("23503", () -> comoApp(outra, c -> atualizar(c, registrar, outra, id, gestorAlheio)));
+        assertarNegado(() -> comoApp(outra, c -> atualizar(c, registrar, org, id, gestor)));
+    }
+
+    @Test
+    void RF12_preRequisitoExigeAvaliacaoConcluida() throws SQLException {
+        UUID org = Banco.organizacao();
+        UUID autor = Banco.pessoa(org, Perfil.ANALISTA).id();
+        UUID id = Banco.avaliacao(org, Banco.sistema(org, "Sistema"), Banco.modelo(org, true), autor);
+        assertarNegado(() -> comoApp(org, c -> Banco.preRequisito(c, id, "PLANO_DESATIVACAO", autor)));
     }
 
     private static UUID avaliacaoConcluida(UUID org) throws SQLException {
-        UUID autor = Banco.pessoa(org, Perfil.ANALISTA).id();
-        UUID id = Banco.avaliacao(org, Banco.sistema(org, "Avaliado"), Banco.modelo(org, true), autor);
-        comoApp(org, c -> Banco.responder(c, id, "DC1", "SIM") + Banco.recomendar(c, id) + Banco.concluir(c, id));
-        return id;
+        return Banco.avaliacaoConcluida(org, Banco.sistema(org, "Avaliado"), Banco.modelo(org, true),
+                Banco.pessoa(org, Perfil.ANALISTA).id());
     }
 
     private static int inserirToken(UUID org, UUID usuario) throws SQLException {

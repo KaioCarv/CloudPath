@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { BotaoVoltar } from '../../components/ui/BotaoVoltar';
 import { EmptyState, ErrorState } from '../../components/ui/Estados';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -21,14 +21,7 @@ export function ConsultaUsuario({ id, children }: Props) {
     consulta.error instanceof ApiError && [400, 404].includes(consulta.error.status);
   return (
     <>
-      <PageHeader
-        titulo="Usuário"
-        acima={
-          <Link to="/usuarios" className="text-primaria-forte underline">
-            Usuários
-          </Link>
-        }
-      />
+      <PageHeader titulo="Usuário" acima={<BotaoVoltar para="/usuarios" destino="Usuários" />} />
       {consulta.isPending && <Skeleton linhas={5} rotulo="Carregando usuário" />}
       {inexistente && (
         <EmptyState titulo="Usuário não encontrado">

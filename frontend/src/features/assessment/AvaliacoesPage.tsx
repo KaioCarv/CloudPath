@@ -8,9 +8,11 @@ import { Select } from '../../components/ui/Select';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { formatarDataHora } from '../../lib/formato';
 import { lerPagina } from '../../lib/paginacao';
-import { useAvaliacoes, type AvaliacaoResumo, type StatusAvaliacao } from './api';
-import { LinkAvaliacao, Status } from './Elementos';
-import { NOME_STATUS } from './rotulos';
+import { esquemaSituacao, type Situacao } from '../inventory/api';
+import { SituacaoAvaliacao } from '../inventory/Elementos';
+import { NOME_SITUACAO, opcoes } from '../inventory/rotulos';
+import { useAvaliacoes, type AvaliacaoResumo } from './api';
+import { LinkAvaliacao } from './Elementos';
 
 const COLUNAS: Coluna<AvaliacaoResumo>[] = [
   {
@@ -24,25 +26,28 @@ const COLUNAS: Coluna<AvaliacaoResumo>[] = [
       </>
     ),
   },
-  { titulo: 'Situação', celula: (a) => <Status status={a.status} /> },
+  { titulo: 'Situação', celula: (a) => <SituacaoAvaliacao situacao={a.situacao} /> },
   { titulo: 'Modelo', celula: (a) => a.modelo.identificador },
   { titulo: 'Autor', celula: (a) => a.autor.nome },
   { titulo: 'Última alteração', celula: (a) => formatarDataHora(a.atualizadaEm) },
 ];
 
-const lerStatus = (valor: string | null): StatusAvaliacao | undefined =>
-  valor === 'RASCUNHO' || valor === 'CONCLUIDA' ? valor : undefined;
+/** Uma avaliação que existe nunca está "sem avaliação". */
+const SITUACOES = opcoes(NOME_SITUACAO).filter((o) => o.valor !== 'SEM_AVALIACAO');
+
+const lerSituacao = (valor: string | null): Situacao | undefined =>
+  SITUACOES.some((o) => o.valor === valor) ? esquemaSituacao.parse(valor) : undefined;
 
 export function AvaliacoesPage() {
   const [parametros, definirParametros] = useSearchParams();
-  const status = lerStatus(parametros.get('status'));
+  const situacao = lerSituacao(parametros.get('situacao'));
   const pagina = lerPagina(parametros.get('pagina'));
-  const [escolhido, definirEscolhido] = useState<string>(status ?? '');
-  const consulta = useAvaliacoes(status ? { status } : {}, pagina);
+  const [escolhido, definirEscolhido] = useState<string>(situacao ?? '');
+  const consulta = useAvaliacoes(situacao ? { situacao } : {}, pagina);
 
-  const ir = (novoStatus: string, novaPagina = 0) =>
+  const ir = (nova: string, novaPagina = 0) =>
     definirParametros({
-      ...(novoStatus && { status: novoStatus }),
+      ...(nova && { situacao: nova }),
       ...(novaPagina > 0 && { pagina: String(novaPagina + 1) }),
     });
 
@@ -54,7 +59,7 @@ export function AvaliacoesPage() {
       />
       <FilterBar
         rotulo="Filtrar avaliações"
-        filtrado={status !== undefined}
+        filtrado={situacao !== undefined}
         aoFiltrar={() => ir(escolhido)}
         aoLimpar={() => {
           definirEscolhido('');
@@ -64,7 +69,7 @@ export function AvaliacoesPage() {
         <Select
           rotulo="Situação"
           vazio="Todas"
-          opcoes={Object.entries(NOME_STATUS).map(([valor, rotulo]) => ({ valor, rotulo }))}
+          opcoes={SITUACOES}
           value={escolhido}
           onChange={(e) => definirEscolhido(e.target.value)}
         />
@@ -79,7 +84,7 @@ export function AvaliacoesPage() {
       )}
       {consulta.isSuccess && consulta.data.itens.length === 0 && (
         <EmptyState titulo="Nenhuma avaliação encontrada">
-          {status || pagina > 0 ? (
+          {situacao || pagina > 0 ? (
             'Mude o filtro ou volte à primeira página.'
           ) : (
             <Link to="/sistemas" className="text-primaria-forte underline">
@@ -101,7 +106,7 @@ export function AvaliacoesPage() {
           pagina={consulta.data.pagina}
           totalPaginas={consulta.data.totalPaginas}
           totalItens={consulta.data.totalItens}
-          aoMudar={(p) => ir(status ?? '', p)}
+          aoMudar={(p) => ir(situacao ?? '', p)}
         />
       )}
     </>

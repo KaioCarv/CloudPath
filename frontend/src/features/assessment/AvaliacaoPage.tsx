@@ -1,35 +1,24 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
-import { Button } from '../../components/ui/Button';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { estiloBotao } from '../../components/ui/Button';
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import { EmptyState, ErrorState } from '../../components/ui/Estados';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ApiError } from '../../lib/api';
-import { mensagemDeErro, temCodigo } from '../../lib/erros';
+import { temCodigo } from '../../lib/erros';
 import { formatarDataHora } from '../../lib/formato';
 import { LinkModelo } from '../decisionmodel/Elementos';
 import { LinkSistema } from '../inventory/Elementos';
-import {
-  useAvaliacao,
-  useConcluir,
-  useResponder,
-  type Avaliacao,
-  type CriterioRespondido,
-  type DadosResposta,
-} from './api';
+import { PainelAprovacao } from '../review/PainelAprovacao';
+import { useAvaliacao, useResponder, type Avaliacao, type DadosResposta } from './api';
+import { Conclusao } from './Conclusao';
 import { DecisionPath } from './DecisionPath';
-import { NomeDoSistema, Status, VoltarAsAvaliacoes } from './Elementos';
-import { EvidenceBlock } from './EvidenceBlock';
+import { NomeDoSistema, recusa, Status, VoltarAsAvaliacoes } from './Elementos';
+import { RespostasDoCaminho } from './EvidenceBlock';
 import { QuestionCard } from './QuestionCard';
 import { BlocoRecomendacao } from './Recomendacao';
-
-const recusa = (erro: Error) =>
-  temCodigo(erro, 'CONFLITO_DE_VERSAO')
-    ? 'A avaliação mudou em outra janela. Os dados abaixo já são os atuais: confira e envie de novo.'
-    : mensagemDeErro(erro);
 
 function Cabecalho({ avaliacao: a }: { avaliacao: Avaliacao }) {
   // Ao responder, os dados ficam em uma linha para a pergunta aparecer logo.
@@ -52,7 +41,22 @@ function Cabecalho({ avaliacao: a }: { avaliacao: Avaliacao }) {
   }
   return (
     <>
-      <PageHeader titulo={`Avaliação de ${a.sistema.nome}`} acima={<VoltarAsAvaliacoes />} />
+      <PageHeader
+        titulo={`Avaliação de ${a.sistema.nome}`}
+        acima={<VoltarAsAvaliacoes />}
+        acoes={
+          a.status === 'CONCLUIDA' && (
+            <>
+              <Link to={`/avaliacoes/${a.id}/relatorio`} className={estiloBotao()}>
+                Relatório
+              </Link>
+              <Link to={`/avaliacoes/${a.id}/comparar`} className={estiloBotao()}>
+                Comparar
+              </Link>
+            </>
+          )
+        }
+      />
       <DescriptionList
         dados={[
           ['Situação', <Status key="status" status={a.status} />],
@@ -76,25 +80,6 @@ function Cabecalho({ avaliacao: a }: { avaliacao: Avaliacao }) {
   );
 }
 
-function Respostas({ caminho }: { caminho: CriterioRespondido[] }) {
-  return (
-    <section aria-labelledby="respostas" className="mt-8">
-      <h2 id="respostas" className="text-secao mb-3 font-semibold">
-        Respostas do caminho
-      </h2>
-      {caminho.length === 0 ? (
-        <p className="text-texto-secundario">Nenhum critério respondido.</p>
-      ) : (
-        <ol className="border-divisoria rounded-painel bg-superficie divide-divisoria divide-y border">
-          {caminho.map((c) => (
-            <EvidenceBlock key={c.criterio} resposta={c} />
-          ))}
-        </ol>
-      )}
-    </section>
-  );
-}
-
 function Concluida({ avaliacao: a, focar }: { avaliacao: Avaliacao; focar: boolean }) {
   if (!a.recomendacao) return null;
   return (
@@ -111,7 +96,8 @@ function Concluida({ avaliacao: a, focar }: { avaliacao: Avaliacao; focar: boole
           e restrições.
         </p>
       </BlocoRecomendacao>
-      <Respostas caminho={a.resultado.caminho} />
+      <PainelAprovacao avaliacao={a} />
+      <RespostasDoCaminho caminho={a.resultado.caminho} />
     </div>
   );
 }
@@ -126,57 +112,8 @@ function SomenteLeitura({ avaliacao: a }: { avaliacao: Avaliacao }) {
           : `Rascunho em andamento. Só ${a.autor.nome} pode responder e concluir.`}
         {proximo && ` Critério pendente: ${proximo.criterio}, ${proximo.dimensao}.`}
       </Alert>
-      <Respostas caminho={a.resultado.caminho} />
+      <RespostasDoCaminho caminho={a.resultado.caminho} />
     </div>
-  );
-}
-
-function Conclusao({
-  avaliacao: a,
-  estrategia,
-  focar,
-}: {
-  avaliacao: Avaliacao;
-  estrategia: string;
-  focar: boolean;
-}) {
-  const concluir = useConcluir(a.id);
-  const [confirmando, definirConfirmando] = useState(false);
-  return (
-    <BlocoRecomendacao
-      rotulo="Caminho completo. O modelo indica:"
-      estrategia={estrategia}
-      modelo={a.modelo.identificador}
-      focar={focar}
-    >
-      <p>
-        Confira as respostas do caminho. A recomendação só será registrada quando você concluir a
-        avaliação.
-      </p>
-      <div>
-        <Button
-          variante="primario"
-          onClick={() => {
-            concluir.reset();
-            definirConfirmando(true);
-          }}
-        >
-          Concluir avaliação
-        </Button>
-      </div>
-      <ConfirmDialog
-        aberto={confirmando}
-        titulo="Concluir a avaliação?"
-        rotuloConfirmar="Concluir"
-        carregando={concluir.isPending}
-        erro={concluir.isError ? recusa(concluir.error) : undefined}
-        aoConfirmar={() => concluir.mutate(a.versao)}
-        aoFechar={() => definirConfirmando(false)}
-      >
-        As respostas e a recomendação não poderão mais ser alteradas. Para mudar algo depois, será
-        preciso fazer outra avaliação do sistema.
-      </ConfirmDialog>
-    </BlocoRecomendacao>
   );
 }
 
@@ -274,7 +211,7 @@ function Questionario({ avaliacao: a }: { avaliacao: Avaliacao }) {
           <Conclusao avaliacao={a} estrategia={estrategia} focar={interagiu} />
         )}
       </div>
-      {!alterando && estrategia && <Respostas caminho={caminho} />}
+      {!alterando && estrategia && <RespostasDoCaminho caminho={caminho} />}
     </>
   );
 }

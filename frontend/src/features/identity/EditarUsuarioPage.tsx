@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
+import { BotaoVoltar } from '../../components/ui/BotaoVoltar';
 import { Button } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { temCodigo } from '../../lib/erros';
@@ -27,11 +28,7 @@ function Edicao({ usuario, recarregar }: Props) {
     <>
       <PageHeader
         titulo={`Editar ${base.nome}`}
-        acima={
-          <Link to={detalhe} className="text-primaria-forte underline">
-            {base.nome}
-          </Link>
-        }
+        acima={<BotaoVoltar para={detalhe} destino={base.nome} />}
       />
       <FormularioUsuario
         key={base.versao}

@@ -2,6 +2,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { z } from 'zod';
 import { requisitar } from '../../lib/api';
 import { esquemaPagina } from '../../lib/paginacao';
+import {
+  esquemaAmbiente,
+  esquemaCriticidade,
+  esquemaSituacao,
+  type Situacao,
+} from '../inventory/api';
 
 const esquemaStatus = z.enum(['RASCUNHO', 'CONCLUIDA']);
 export type StatusAvaliacao = z.infer<typeof esquemaStatus>;
@@ -9,7 +15,10 @@ export type StatusAvaliacao = z.infer<typeof esquemaStatus>;
 const esquemaValor = z.enum(['SIM', 'NAO', 'DESCONHECIDO']);
 export type Valor = z.infer<typeof esquemaValor>;
 
-const esquemaResumo = z.object({
+const esquemaRestricao = z.enum(['SIM', 'NAO', 'NAO_VERIFICADA']);
+export type Restricao = z.infer<typeof esquemaRestricao>;
+
+const esquemaIdentificacao = z.object({
   id: z.uuid(),
   sistema: z.object({ id: z.uuid(), nome: z.string(), excluido: z.boolean() }),
   modelo: z.object({ id: z.uuid(), identificador: z.string() }),
@@ -19,6 +28,7 @@ const esquemaResumo = z.object({
   atualizadaEm: z.iso.datetime(),
   concluidaEm: z.iso.datetime().nullable(),
 });
+const esquemaResumo = esquemaIdentificacao.extend({ situacao: esquemaSituacao });
 export type AvaliacaoResumo = z.infer<typeof esquemaResumo>;
 
 const esquemaCriterio = z.object({
@@ -49,28 +59,66 @@ const esquemaProximo = esquemaCriterio.extend({
 });
 export type ProximoCriterio = z.infer<typeof esquemaProximo>;
 
-const esquemaAvaliacao = esquemaResumo.extend({
+const esquemaVinculo = z.object({
+  sistemaId: z.uuid().nullable(),
+  nome: z.string(),
+  tipo: z.string(),
+  criticidade: esquemaCriticidade,
+  descricao: z.string(),
+});
+
+/** Cópia dos dados do sistema guardada pela avaliação. */
+const esquemaAtivo = z.object({
+  nome: z.string(),
+  descricao: z.string(),
+  arquitetura: z.string().nullable(),
+  ambiente: esquemaAmbiente,
+  criticidade: esquemaCriticidade,
+  tecnologias: z.array(
+    z.object({
+      tipo: z.string(),
+      nome: z.string(),
+      versaoTecnologia: z.string().nullable(),
+      evidencia: z.string().nullable(),
+    }),
+  ),
+  dependencias: z.array(esquemaVinculo),
+  dependentes: z.array(esquemaVinculo),
+});
+export type Ativo = z.infer<typeof esquemaAtivo>;
+
+export const esquemaAvaliacao = esquemaIdentificacao.extend({
   versao: z.number(),
   editavel: z.boolean(),
+  ativo: esquemaAtivo,
   ativoAlterado: z.boolean(),
   resultado: z.object({
     estrategia: z.string().nullable(),
     caminho: z.array(esquemaRespondido),
     proximo: esquemaProximo.nullable(),
   }),
+  /** Nula em rascunho e no que foi concluído antes de a declaração existir. */
+  restricao: z.object({ conhecida: esquemaRestricao, descricao: z.string().nullable() }).nullable(),
   recomendacao: z
     .object({ estrategia: z.string(), justificativa: z.string(), criadaEm: z.iso.datetime() })
     .nullable(),
 });
 export type Avaliacao = z.infer<typeof esquemaAvaliacao>;
 
+export type DadosConclusao = { restricaoConhecida: Restricao; restricaoDescricao: string };
 export type DadosResposta = { valor: Valor; justificativa: string; evidencia: string };
 
 const rota = (id: string, ...partes: string[]) =>
   ['/api/avaliacoes', ...[id, ...partes].map(encodeURIComponent)].join('/');
 
-export function useAvaliacoes(filtro: { status?: StatusAvaliacao }, pagina: number) {
-  const parametros = new URLSearchParams({ ...filtro, page: String(pagina), size: '20' });
+type Filtro = { situacao?: Situacao; status?: StatusAvaliacao; sistemaId?: string };
+
+export function useAvaliacoes(filtro: Filtro, pagina: number, tamanho = 20) {
+  const parametros = new URLSearchParams({
+    ...filtro,
+    page: String(pagina),
+    size: String(tamanho),
+  });
   return useQuery({
     queryKey: ['avaliacoes', 'lista', parametros.toString()],
     queryFn: () =>
@@ -131,7 +179,7 @@ export const useResponder = (id: string) =>
 
 export const useConcluir = (id: string) =>
   useMutation({
-    mutationFn: (versao: number) =>
-      requisitar('POST', rota(id, 'concluir'), { corpo: { versao }, esquema: esquemaAvaliacao }),
+    mutationFn: (corpo: DadosConclusao & { versao: number }) =>
+      requisitar('POST', rota(id, 'concluir'), { corpo, esquema: esquemaAvaliacao }),
     ...useAtualizarAvaliacoes(),
   });

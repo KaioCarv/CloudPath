@@ -86,14 +86,14 @@ export function AppShell({ sessao }: { sessao: Sessao }) {
   }, [pathname]);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr] print:block">
       <a
         href="#conteudo"
         className="bg-superficie text-primaria-forte rounded-controle shadow-flutuante sr-only z-10 px-4 py-2 focus:not-sr-only focus:absolute focus:m-2"
       >
         Ir para o conteúdo
       </a>
-      <aside className="border-divisoria bg-superficie hidden border-r p-4 lg:block">
+      <aside className="border-divisoria bg-superficie hidden border-r p-4 lg:block print:hidden">
         <div className="mb-6 px-1">
           <Logo />
         </div>
@@ -115,7 +115,7 @@ export function AppShell({ sessao }: { sessao: Sessao }) {
       </dialog>
 
       <div className="min-w-0">
-        <header className="border-divisoria bg-superficie flex min-h-14 items-center gap-2 border-b px-4 lg:px-8">
+        <header className="border-divisoria bg-superficie flex min-h-14 items-center gap-2 border-b px-4 lg:px-8 print:hidden">
           <Button
             variante="sutil"
             className="lg:hidden"

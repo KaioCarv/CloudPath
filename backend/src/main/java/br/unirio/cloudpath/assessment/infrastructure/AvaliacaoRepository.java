@@ -3,20 +3,26 @@ package br.unirio.cloudpath.assessment.infrastructure;
 import br.unirio.cloudpath.assessment.domain.Avaliacao;
 import br.unirio.cloudpath.assessment.domain.Avaliacao.AutorAvaliacao;
 import br.unirio.cloudpath.assessment.domain.Avaliacao.SistemaAvaliado;
+import br.unirio.cloudpath.assessment.domain.FiltroAvaliacoes;
 import br.unirio.cloudpath.assessment.domain.Recomendacao;
 import br.unirio.cloudpath.assessment.domain.RespostaRegistrada;
+import br.unirio.cloudpath.assessment.domain.RestricaoConhecida;
+import br.unirio.cloudpath.assessment.domain.RestricaoDeclarada;
 import br.unirio.cloudpath.assessment.domain.StatusAvaliacao;
 import br.unirio.cloudpath.decisionmodel.domain.Estrategia;
 import br.unirio.cloudpath.decisionmodel.domain.Resposta;
 import br.unirio.cloudpath.decisionmodel.domain.Resultado.Passo;
 import br.unirio.cloudpath.inventory.domain.RetratoSistema;
+import br.unirio.cloudpath.inventory.domain.SituacaoAvaliacao;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -32,9 +38,10 @@ public class AvaliacaoRepository {
 
     private static final String SELECAO = """
             select a.id, a.sistema_id, s.nome as sistema_nome, s.excluido_em is not null as sistema_excluido,
-                   a.modelo_id, m.identificador, a.autor_id, u.nome as autor_nome, a.status, a.criada_em,
-                   a.atualizada_em, a.concluida_em, a.versao
+                   a.modelo_id, m.identificador, a.autor_id, u.nome as autor_nome, a.status, x.situacao,
+                   a.criada_em, a.atualizada_em, a.concluida_em, a.restricao_conhecida, a.restricao_descricao, a.versao
               from avaliacao a
+              join avaliacao_situacao x on x.avaliacao_id = a.id
               join sistema s on s.organizacao_id = a.organizacao_id and s.id = a.sistema_id
               join modelo_decisao m on m.id = a.modelo_id
               join usuario u on u.organizacao_id = a.organizacao_id and u.id = a.autor_id
@@ -42,6 +49,7 @@ public class AvaliacaoRepository {
     private static final String FILTRO = """
              where (:sistema::uuid is null or a.sistema_id = :sistema)
                and (:status::varchar is null or a.status = :status)
+               and (:situacao::varchar is null or x.situacao = :situacao)
             """;
 
     private final JdbcClient jdbc;
@@ -52,17 +60,15 @@ public class AvaliacaoRepository {
         this.json = json;
     }
 
-    /** Sistema ou status nulo não restringe. */
-    public List<Avaliacao> listar(UUID sistema, StatusAvaliacao status, long inicio, int limite) {
+    public List<Avaliacao> listar(FiltroAvaliacoes filtro, long inicio, int limite) {
         return jdbc.sql(SELECAO + FILTRO + " order by a.criada_em desc, a.id desc limit :limite offset :inicio")
-                .param("sistema", sistema).param("status", nome(status))
-                .param("limite", limite).param("inicio", inicio)
+                .params(parametros(filtro)).param("limite", limite).param("inicio", inicio)
                 .query(AvaliacaoRepository::ler).list();
     }
 
-    public long contar(UUID sistema, StatusAvaliacao status) {
-        return jdbc.sql("select count(*) from avaliacao a" + FILTRO)
-                .param("sistema", sistema).param("status", nome(status)).query(Long.class).single();
+    public long contar(FiltroAvaliacoes filtro) {
+        return jdbc.sql("select count(*) from avaliacao a join avaliacao_situacao x on x.avaliacao_id = a.id" + FILTRO)
+                .params(parametros(filtro)).query(Long.class).single();
     }
 
     public Optional<Avaliacao> buscar(UUID id) {
@@ -140,7 +146,7 @@ public class AvaliacaoRepository {
     }
 
     /** A recomendação é gravada antes porque o banco a exige para concluir (V5). */
-    public void concluir(UUID id, RetratoSistema snapshot, Recomendacao r) {
+    public void concluir(UUID id, RetratoSistema snapshot, Recomendacao r, RestricaoDeclarada restricao) {
         var agora = Timestamp.from(r.criadaEm());
         jdbc.sql("""
                 insert into recomendacao
@@ -152,10 +158,12 @@ public class AvaliacaoRepository {
         jdbc.sql("""
                 update avaliacao
                    set status = 'CONCLUIDA', snapshot_ativo = ?::jsonb, concluida_em = ?, atualizada_em = ?,
-                       versao = versao + 1
+                       restricao_conhecida = ?, restricao_descricao = ?, versao = versao + 1
                  where id = ?
                 """)
-                .params(json.writeValueAsString(snapshot), agora, agora, id).update();
+                .params(json.writeValueAsString(snapshot), agora, agora, restricao.conhecida().name(),
+                        restricao.descricao(), id)
+                .update();
     }
 
     public Optional<Recomendacao> recomendacao(UUID avaliacao) {
@@ -170,8 +178,12 @@ public class AvaliacaoRepository {
                 .optional();
     }
 
-    private static String nome(StatusAvaliacao status) {
-        return status == null ? null : status.name();
+    private static Map<String, Object> parametros(FiltroAvaliacoes f) {
+        var parametros = new HashMap<String, Object>();
+        parametros.put("sistema", f.sistemaId());
+        parametros.put("status", f.status() == null ? null : f.status().name());
+        parametros.put("situacao", f.situacao() == null ? null : f.situacao().name());
+        return parametros;
     }
 
     private static Avaliacao ler(ResultSet rs, int linha) throws SQLException {
@@ -181,8 +193,15 @@ public class AvaliacaoRepository {
                         rs.getBoolean("sistema_excluido")),
                 rs.getObject("modelo_id", UUID.class), rs.getString("identificador"),
                 new AutorAvaliacao(rs.getObject("autor_id", UUID.class), rs.getString("autor_nome")),
-                StatusAvaliacao.valueOf(rs.getString("status")), instante(rs, "criada_em"),
-                instante(rs, "atualizada_em"), instante(rs, "concluida_em"), rs.getLong("versao"));
+                StatusAvaliacao.valueOf(rs.getString("status")), SituacaoAvaliacao.valueOf(rs.getString("situacao")),
+                instante(rs, "criada_em"), instante(rs, "atualizada_em"), instante(rs, "concluida_em"),
+                restricao(rs), rs.getLong("versao"));
+    }
+
+    private static RestricaoDeclarada restricao(ResultSet rs) throws SQLException {
+        String conhecida = rs.getString("restricao_conhecida");
+        return conhecida == null ? null
+                : new RestricaoDeclarada(RestricaoConhecida.valueOf(conhecida), rs.getString("restricao_descricao"));
     }
 
     private static Instant instante(ResultSet rs, String coluna) throws SQLException {

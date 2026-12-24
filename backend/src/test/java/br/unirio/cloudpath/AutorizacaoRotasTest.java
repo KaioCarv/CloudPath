@@ -42,6 +42,7 @@ class AutorizacaoRotasTest extends TesteDeApi {
 
     private static final Set<Perfil> ADMIN = EnumSet.of(Perfil.ADMINISTRADOR);
     private static final Set<Perfil> ANALISTA = EnumSet.of(Perfil.ANALISTA);
+    private static final Set<Perfil> GESTOR = EnumSet.of(Perfil.GESTOR);
     private static final Set<Perfil> CONSULTA = EnumSet.of(Perfil.ADMINISTRADOR, Perfil.ANALISTA, Perfil.GESTOR);
 
     private static final Map<String, Set<Perfil>> PROTEGIDAS = Map.ofEntries(
@@ -69,6 +70,12 @@ class AutorizacaoRotasTest extends TesteDeApi {
             entry("GET /api/avaliacoes/{id}/proximo", CONSULTA),
             entry("PUT /api/avaliacoes/{id}/respostas/{dc}", ANALISTA),
             entry("POST /api/avaliacoes/{id}/concluir", ANALISTA),
+            entry("GET /api/avaliacoes/{id}/revisoes", CONSULTA),
+            entry("POST /api/avaliacoes/{id}/revisoes", GESTOR),
+            entry("GET /api/avaliacoes/{id}/relatorio", CONSULTA),
+            entry("POST /api/avaliacoes/{id}/pre-requisitos/analise-restricao", GESTOR),
+            entry("POST /api/avaliacoes/{id}/pre-requisitos/plano-desativacao", ANALISTA),
+            entry("POST /api/avaliacoes/{id}/pre-requisitos/verificacao-dependencias", ANALISTA),
             entry("GET /api/sistemas/{id}/avaliacoes", CONSULTA),
             entry("POST /api/sistemas/{id}/avaliacoes", ANALISTA),
             entry("GET /api/modelos", CONSULTA),
@@ -92,7 +99,11 @@ class AutorizacaoRotasTest extends TesteDeApi {
             entry("PATCH /api/sistemas/{id}/dependencias/{dependenciaId}", "{\"versao\":0,\"nomeExterno\":\"Y\"}"),
             entry("POST /api/sistemas/{id}/avaliacoes", "{\"modeloId\":\"" + ArvoreWer.ID + "\"}"),
             entry("PUT /api/avaliacoes/{id}/respostas/{dc}", "{\"versao\":0,\"valor\":\"NAO\"}"),
-            entry("POST /api/avaliacoes/{id}/concluir", "{\"versao\":0}"),
+            entry("POST /api/avaliacoes/{id}/concluir", "{\"versao\":0,\"restricaoConhecida\":\"NAO\"}"),
+            entry("POST /api/avaliacoes/{id}/revisoes", "{\"versao\":0,\"decisao\":\"CONFIRMA\"}"),
+            entry("POST /api/avaliacoes/{id}/pre-requisitos/analise-restricao", "{\"descricao\":\"D\"}"),
+            entry("POST /api/avaliacoes/{id}/pre-requisitos/plano-desativacao", "{\"descricao\":\"D\"}"),
+            entry("POST /api/avaliacoes/{id}/pre-requisitos/verificacao-dependencias", "{\"descricao\":\"D\"}"),
             entry("POST /api/modelos",
                     "{\"identificador\":\"V-%s\",\"descricao\":\"D\",\"modeloBaseId\":\"" + ArvoreWer.ID + "\"}"),
             entry("PATCH /api/modelos/{id}", "{\"versao\":0,\"descricao\":\"Outra\"}"),
@@ -101,7 +112,7 @@ class AutorizacaoRotasTest extends TesteDeApi {
     /** Recursos de uma organização, para compor as rotas. */
     private record Alvos(
             UUID usuario, UUID sistema, UUID tecnologia, UUID dependencia, UUID modelo, UUID rascunho,
-            UUID avaliacao) {
+            UUID avaliacao, UUID concluida) {
 
         /** A avaliação é do autor indicado e tem o caminho completo, para que possa ser concluída. */
         static Alvos criar(UUID org, UUID autor) throws SQLException {
@@ -111,12 +122,13 @@ class AutorizacaoRotasTest extends TesteDeApi {
             Banco.comoApp(org, c -> Banco.responder(c, avaliacao, "DC1", "SIM"));
             return new Alvos(Banco.pessoaSemSenha(org, Perfil.ANALISTA).id(), sistema,
                     Banco.tecnologia(org, sistema), Banco.dependencia(org, sistema, null),
-                    modelo, Banco.modelo(org, false), avaliacao);
+                    modelo, Banco.modelo(org, false), avaliacao,
+                    Banco.avaliacaoConcluida(org, sistema, modelo, autor));
         }
 
         static Alvos inexistentes() {
             return new Alvos(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         }
 
         String compor(String metodo, String rota) {
@@ -124,7 +136,8 @@ class AutorizacaoRotasTest extends TesteDeApi {
                 case "usuarios" -> usuario;
                 // Consulta de analista e gestor só alcança o publicado; as demais rotas exigem rascunho.
                 case "modelos" -> metodo.equals("GET") ? modelo : rascunho;
-                case "avaliacoes" -> avaliacao;
+                // Revisão, pré-requisitos e relatório exigem avaliação concluída.
+                case "avaliacoes" -> rota.matches(".*/(revisoes|relatorio|pre-requisitos/.*)") ? concluida : avaliacao;
                 default -> sistema;
             };
             return rota.replace("{id}", String.valueOf(id)).replace("{dc}", "DC1")
@@ -204,10 +217,10 @@ class AutorizacaoRotasTest extends TesteDeApi {
                 DynamicTest.dynamicTest(rota, () -> {
                     var itemAlheio = new Alvos(
                             null, proprios.sistema(), alheios.tecnologia(), alheios.dependencia(), null, null,
-                            null);
+                            null, null);
                     var outroPai = new Alvos(
                             null, Banco.sistema(org, "Outro"), proprios.tecnologia(), proprios.dependencia(),
-                            null, null, null);
+                            null, null, null, null);
                     verificar(chamar(rota, itemAlheio, Perfil.ANALISTA), 404, "NAO_ENCONTRADO");
                     verificar(chamar(rota, outroPai, Perfil.ANALISTA), 404, "NAO_ENCONTRADO");
                 }));

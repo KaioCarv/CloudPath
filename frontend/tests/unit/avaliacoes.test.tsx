@@ -38,16 +38,29 @@ const resumo = {
   modelo: { id: WER, identificador: 'WER-2025-v1' },
   autor: { id: sessao().id, nome: 'Pessoa Exemplo' },
   status: 'RASCUNHO',
+  situacao: 'EM_RASCUNHO',
   criadaEm: INSTANTE,
   atualizadaEm: INSTANTE,
   concluidaEm: null,
+};
+const ativo = {
+  nome: 'Folha',
+  descricao: 'D',
+  arquitetura: null,
+  ambiente: 'PRODUCAO',
+  criticidade: 'ALTA',
+  tecnologias: [],
+  dependencias: [],
+  dependentes: [],
 };
 type Resultado = { estrategia?: string; caminho?: unknown[]; proximo?: unknown };
 const avaliacao = (resultado: Resultado, extra: object = {}) => ({
   ...resumo,
   versao: 0,
   editavel: true,
+  ativo,
   ativoAlterado: false,
+  restricao: null,
   resultado: { estrategia: null, caminho: [], proximo: null, ...resultado },
   recomendacao: null,
   ...extra,
@@ -188,14 +201,32 @@ test('RF10: caminho completo, confirmação e recomendação do modelo', async (
       ],
       [`POST ${A}/concluir`],
     ),
+    [`GET ${A}/revisoes`]: () =>
+      json({
+        situacao: 'AGUARDANDO_REVISAO',
+        versao: 0,
+        podeRevisar: false,
+        preRequisitos: [],
+        revisoes: [],
+      }),
   });
   abrir(`/avaliacoes/${ID}`);
   const previa = await screen.findByRole('region', { name: /Caminho completo/ });
   expect(previa).toHaveTextContent('Replatform');
   expect(screen.queryByRole('region', { name: 'Recomendação do modelo' })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Concluir avaliação' }));
+  // D3: sem declarar, ou sem descrever a restrição conhecida, não há confirmação.
+  const concluir = screen.getByRole('button', { name: 'Concluir avaliação' });
+  await userEvent.click(concluir);
+  expect(await screen.findByText(/Escolha uma opção/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('radio', { name: 'Sim' }));
+  await userEvent.click(concluir);
+  expect(await screen.findByText(/Descreva a restrição/)).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText('Qual é a restrição'), 'Contrato');
+  await userEvent.click(screen.getByRole('radio', { name: 'Não verificada' }));
+  await userEvent.click(concluir);
   await userEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'Concluir' }),
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Concluir' }),
   );
   const bloco = await screen.findByRole('region', { name: 'Recomendação do modelo' });
   expect(bloco).toHaveTextContent(/Replatform.*Adaptar plataforma.*WER-2025-v1.*não é uma decisão/);
@@ -203,7 +234,11 @@ test('RF10: caminho completo, confirmação e recomendação do modelo', async (
   const respostas = screen.getByRole('region', { name: 'Respostas do caminho' });
   expect(respostas).toHaveTextContent(/Usa contêineres.*Documento 1/);
   expect(screen.queryByRole('button', { name: /Alterar|Concluir/ })).not.toBeInTheDocument();
-  expect(chamadas.find((c) => c.rota.startsWith('POST'))?.corpo).toEqual({ versao: 2 });
+  expect(chamadas.find((c) => c.rota.startsWith('POST'))?.corpo).toEqual({
+    versao: 2,
+    restricaoConhecida: 'NAO_VERIFICADA',
+    restricaoDescricao: '',
+  });
 });
 
 test('conflito de versão mostra os dados atuais e mantém o texto digitado', async () => {
@@ -316,14 +351,14 @@ test('lista filtra por situação e trata vazio e avaliação inexistente', asyn
   simularApi({
     ...perfil('ADMINISTRADOR'),
     'GET /api/avaliacoes?page=0&size=20': () => pagina(resumo),
-    'GET /api/avaliacoes?status=CONCLUIDA&page=0&size=20': () => pagina(),
+    'GET /api/avaliacoes?situacao=REVISADA&page=0&size=20': () => pagina(),
     [`GET ${A}`]: () => problema(404, 'NAO_ENCONTRADO'),
   });
   const router = abrir('/avaliacoes');
   expect(await screen.findByRole('row', { name: /Folha/ })).toHaveTextContent(
     /FolhaEm rascunhoWER-2025-v1Pessoa Exemplo/,
   );
-  await userEvent.selectOptions(screen.getByLabelText('Situação'), 'Concluída');
+  await userEvent.selectOptions(screen.getByLabelText('Situação'), 'Revisada');
   await userEvent.click(screen.getByRole('button', { name: 'Filtrar' }));
   expect(await screen.findByText('Nenhuma avaliação encontrada')).toBeInTheDocument();
   await router.navigate(`/avaliacoes/${ID}`);

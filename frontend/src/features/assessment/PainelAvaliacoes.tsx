@@ -11,8 +11,9 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { mensagemDeErro } from '../../lib/erros';
 import { formatarDataHora } from '../../lib/formato';
 import { useModelos, type ModeloResumo } from '../decisionmodel/api';
+import { SituacaoAvaliacao } from '../inventory/Elementos';
 import { useAvaliacoesDoSistema, useCriarAvaliacao, type AvaliacaoResumo } from './api';
-import { LinkAvaliacao, Status } from './Elementos';
+import { LinkAvaliacao } from './Elementos';
 
 type Sistema = { id: string; nome: string };
 
@@ -21,7 +22,7 @@ const COLUNAS: Coluna<AvaliacaoResumo>[] = [
     titulo: 'Início',
     celula: (a) => <LinkAvaliacao id={a.id}>{formatarDataHora(a.criadaEm)}</LinkAvaliacao>,
   },
-  { titulo: 'Situação', celula: (a) => <Status status={a.status} /> },
+  { titulo: 'Situação', celula: (a) => <SituacaoAvaliacao situacao={a.situacao} /> },
   { titulo: 'Modelo', celula: (a) => a.modelo.identificador },
   { titulo: 'Autor', celula: (a) => a.autor.nome },
 ];

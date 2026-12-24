@@ -659,10 +659,188 @@
         }
       }
     },
+    "/api/avaliacoes/{id}/revisoes" : {
+      "get" : {
+        "tags" : [ "Revisão gerencial" ],
+        "summary" : "Situação de aprovação, pré-requisitos e revisões, da mais recente à mais antiga. 409 se a avaliação não estiver concluída",
+        "operationId" : "consultar",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Aprovacao"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Revisão gerencial" ],
+        "summary" : "Registra a revisão gerencial. A recomendação e as revisões anteriores não mudam. 403 se o gestor for o autor. 409 se houver pré-requisito pendente para a estratégia, listado em pendencias, em conflito de versão, se a avaliação não estiver concluída ou se o sistema tiver sido excluído",
+        "operationId" : "revisar",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevisaoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Aprovacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avaliacoes/{id}/pre-requisitos/verificacao-dependencias" : {
+      "post" : {
+        "tags" : [ "Revisão gerencial" ],
+        "summary" : "Registra a verificação das dependências, exigida para aprovar Retire. 409 se a avaliação não estiver concluída ou se o sistema tiver sido excluído",
+        "operationId" : "verificarDependencias",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreRequisitoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Aprovacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avaliacoes/{id}/pre-requisitos/plano-desativacao" : {
+      "post" : {
+        "tags" : [ "Revisão gerencial" ],
+        "summary" : "Registra o plano de desativação, em texto ou referência, exigido para aprovar Retire. 409 se a avaliação não estiver concluída ou se o sistema tiver sido excluído",
+        "operationId" : "planejarDesativacao",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreRequisitoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Aprovacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avaliacoes/{id}/pre-requisitos/analise-restricao" : {
+      "post" : {
+        "tags" : [ "Revisão gerencial" ],
+        "summary" : "Registra o parecer sobre a restrição legal ou contratual. 403 se o gestor for o autor. 409 se a avaliação não estiver concluída ou se o sistema tiver sido excluído",
+        "operationId" : "analisarRestricao",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreRequisitoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Aprovacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/avaliacoes/{id}/concluir" : {
       "post" : {
         "tags" : [ "Avaliações" ],
-        "summary" : "Registra a recomendação e torna a avaliação imutável. 403 se não for o autor. 409 se houver critério pendente, indicado em proximo, em conflito de versão, se já estiver concluída ou se o sistema tiver sido excluído",
+        "summary" : "Registra a recomendação e a declaração sobre restrição legal ou contratual, que não altera o resultado, e torna a avaliação imutável. 403 se não for o autor. 409 se houver critério pendente, indicado em proximo, em conflito de versão, se já estiver concluída ou se o sistema tiver sido excluído",
         "operationId" : "concluir",
         "parameters" : [ {
           "name" : "id",
@@ -1174,12 +1352,28 @@
         "summary" : "Lista as avaliações da organização, da mais recente à mais antiga",
         "operationId" : "listar_5",
         "parameters" : [ {
+          "name" : "sistemaId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
           "name" : "status",
           "in" : "query",
           "required" : false,
           "schema" : {
             "type" : "string",
             "enum" : [ "RASCUNHO", "CONCLUIDA" ]
+          }
+        }, {
+          "name" : "situacao",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SEM_AVALIACAO", "EM_RASCUNHO", "AGUARDANDO_REVISAO", "REVISADA" ]
           }
         }, {
           "name" : "page",
@@ -1239,6 +1433,34 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AvaliacaoDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avaliacoes/{id}/relatorio" : {
+      "get" : {
+        "tags" : [ "Revisão gerencial" ],
+        "summary" : "Relatório da avaliação concluída: ativo, modelo, respostas, caminho, recomendação, pré-requisitos e revisões. 409 se a avaliação não estiver concluída",
+        "operationId" : "relatorio",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RelatorioAvaliacao"
                 }
               }
             }
@@ -1394,6 +1616,9 @@
           "resultado" : {
             "$ref" : "#/components/schemas/ResultadoAvaliacao"
           },
+          "restricao" : {
+            "$ref" : "#/components/schemas/RestricaoDeclarada"
+          },
           "recomendacao" : {
             "$ref" : "#/components/schemas/RecomendacaoRegistrada"
           }
@@ -1516,6 +1741,18 @@
           },
           "invalidada" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "RestricaoDeclarada" : {
+        "type" : "object",
+        "properties" : {
+          "conhecida" : {
+            "type" : "string",
+            "enum" : [ "SIM", "NAO", "NAO_VERIFICADA" ]
+          },
+          "descricao" : {
+            "type" : "string"
           }
         }
       },
@@ -2054,15 +2291,176 @@
         },
         "required" : [ "versao" ]
       },
+      "RevisaoRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "versao" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0
+          },
+          "decisao" : {
+            "type" : "string",
+            "enum" : [ "CONFIRMA", "DIVERGE" ]
+          },
+          "estrategiaAlternativa" : {
+            "type" : "string",
+            "enum" : [ "REHOST", "REPLATFORM", "REFACTOR", "REARCHITECT", "REPURCHASE", "RETAIN", "RETIRE" ]
+          },
+          "motivo" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "(?U)[\\P{Cntrl}\\r\\n\\t]*"
+          }
+        },
+        "required" : [ "decisao", "versao" ]
+      },
+      "Aprovacao" : {
+        "type" : "object",
+        "properties" : {
+          "situacao" : {
+            "type" : "string",
+            "enum" : [ "AGUARDANDO_REVISAO", "BLOQUEADA", "CONFIRMADA", "DIVERGENTE" ]
+          },
+          "versao" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "podeRevisar" : {
+            "type" : "boolean"
+          },
+          "preRequisitos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PreRequisitoAprovacao"
+            }
+          },
+          "revisoes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RevisaoGerencial"
+            }
+          }
+        }
+      },
+      "PreRequisitoAprovacao" : {
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string",
+            "enum" : [ "ANALISE_RESTRICAO", "PLANO_DESATIVACAO", "VERIFICACAO_DEPENDENCIAS" ]
+          },
+          "exigido" : {
+            "type" : "boolean"
+          },
+          "registros" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PreRequisitoRegistrado"
+            }
+          }
+        }
+      },
+      "PreRequisitoRegistrado" : {
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string",
+            "enum" : [ "ANALISE_RESTRICAO", "PLANO_DESATIVACAO", "VERIFICACAO_DEPENDENCIAS" ]
+          },
+          "descricao" : {
+            "type" : "string"
+          },
+          "evidencia" : {
+            "type" : "string"
+          },
+          "responsavel" : {
+            "$ref" : "#/components/schemas/Responsavel"
+          },
+          "registradoEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "Responsavel" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nome" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RevisaoGerencial" : {
+        "type" : "object",
+        "properties" : {
+          "numero" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "decisao" : {
+            "type" : "string",
+            "enum" : [ "CONFIRMA", "DIVERGE" ]
+          },
+          "estrategiaAlternativa" : {
+            "type" : "string",
+            "enum" : [ "REHOST", "REPLATFORM", "REFACTOR", "REARCHITECT", "REPURCHASE", "RETAIN", "RETIRE" ]
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "gestor" : {
+            "$ref" : "#/components/schemas/Responsavel"
+          },
+          "revisadaEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PreRequisitoRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "descricao" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=[\\s\\S]*\\S)[\\P{Cntrl}\\r\\n\\t]*"
+          },
+          "evidencia" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "pattern" : "(?U)[\\P{Cntrl}\\r\\n\\t]*"
+          }
+        },
+        "required" : [ "descricao" ]
+      },
       "ConclusaoRequisicao" : {
         "type" : "object",
         "properties" : {
           "versao" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "restricaoConhecida" : {
+            "type" : "string",
+            "enum" : [ "SIM", "NAO", "NAO_VERIFICADA" ]
+          },
+          "restricaoDescricao" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "(?U)[\\P{Cntrl}\\r\\n\\t]*"
           }
         },
-        "required" : [ "versao" ]
+        "required" : [ "restricaoConhecida", "versao" ]
       },
       "SolicitacaoRequisicao" : {
         "type" : "object",
@@ -2475,6 +2873,10 @@
             "type" : "string",
             "enum" : [ "RASCUNHO", "CONCLUIDA" ]
           },
+          "situacao" : {
+            "type" : "string",
+            "enum" : [ "SEM_AVALIACAO", "EM_RASCUNHO", "AGUARDANDO_REVISAO", "REVISADA" ]
+          },
           "criadaEm" : {
             "type" : "string",
             "format" : "date-time"
@@ -2563,6 +2965,21 @@
           "totalPaginas" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "RelatorioAvaliacao" : {
+        "type" : "object",
+        "properties" : {
+          "emitidoEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "avaliacao" : {
+            "$ref" : "#/components/schemas/AvaliacaoDetalhe"
+          },
+          "aprovacao" : {
+            "$ref" : "#/components/schemas/Aprovacao"
           }
         }
       },

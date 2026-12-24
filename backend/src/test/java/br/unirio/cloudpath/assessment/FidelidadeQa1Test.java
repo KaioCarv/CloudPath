@@ -73,7 +73,9 @@ class FidelidadeQa1Test extends TesteDeApi {
             a = json(200, enviar(PUT, rota + "/respostas/" + dc, "{\"versao\":" + a.get("versao").asLong()
                     + ",\"valor\":\"" + ativo.respostas().get(dc) + "\"}", acesso));
         }
-        return json(200, enviar(POST, rota + "/concluir", "{\"versao\":" + a.get("versao").asLong() + "}", acesso));
+        // Os dados do estudo não tratam de restrição além do DC11.
+        return json(200, enviar(POST, rota + "/concluir", "{\"versao\":" + a.get("versao").asLong()
+                + ",\"restricaoConhecida\":\"NAO_VERIFICADA\"}", acesso));
     }
 
     private static Map<String, String> emTexto(String caminho) {

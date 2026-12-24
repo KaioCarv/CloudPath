@@ -111,6 +111,12 @@ test('RF06 a RF08, RF10, T08 e T09: do rascunho à recomendação', async ({
   await verificarAcessibilidade(page);
   await semRolagemHorizontal(page);
   await page.screenshot({ path: info.outputPath('completo.png'), fullPage: true });
+  await page.getByRole('radio', { name: 'Sim' }).check();
+  await page.getByRole('button', { name: 'Concluir avaliação' }).click();
+  await expect(page.getByLabel('Qual é a restrição')).toBeFocused();
+  await verificarAcessibilidade(page);
+  await page.screenshot({ path: info.outputPath('restricao.png'), fullPage: true });
+  await page.getByRole('radio', { name: 'Não', exact: true }).check();
   await page.getByRole('button', { name: 'Concluir avaliação' }).click();
   await verificarAcessibilidade(page);
   await page.screenshot({ path: info.outputPath('confirmar.png') });
@@ -142,7 +148,7 @@ test('RF06 a RF08, RF10, T08 e T09: do rascunho à recomendação', async ({
   await outro.close();
 });
 
-test('RNF08: questionário pelo teclado, com rascunho somente leitura para os demais', async ({
+test('RNF07: questionário pelo teclado, com rascunho somente leitura para os demais', async ({
   page,
   browser,
 }, info) => {

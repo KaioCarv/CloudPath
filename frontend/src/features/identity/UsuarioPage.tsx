@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
+import { BotaoVoltar } from '../../components/ui/BotaoVoltar';
 import { Button, estiloBotao } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { DescriptionList } from '../../components/ui/DescriptionList';
@@ -70,11 +71,7 @@ function Detalhe({ usuario }: { usuario: Usuario }) {
     <>
       <PageHeader
         titulo={usuario.nome}
-        acima={
-          <Link to="/usuarios" className="text-primaria-forte underline">
-            Usuários
-          </Link>
-        }
+        acima={<BotaoVoltar para="/usuarios" destino="Usuários" />}
         acoes={
           <>
             <Link to={`/usuarios/${usuario.id}/editar`} className={estiloBotao()}>

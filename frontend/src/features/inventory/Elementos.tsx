@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '../../components/ui/Badge';
+import { BotaoVoltar } from '../../components/ui/BotaoVoltar';
 import type { Referencia, Situacao } from './api';
 import { NOME_SITUACAO } from './rotulos';
 
@@ -21,11 +22,7 @@ export const LinkSistema = ({ sistema }: { sistema: Referencia }) => (
   </Link>
 );
 
-export const VoltarAoInventario = () => (
-  <Link to="/sistemas" className="text-primaria-forte underline">
-    Inventário
-  </Link>
-);
+export const VoltarAoInventario = () => <BotaoVoltar para="/sistemas" destino="Inventário" />;
 
 /** Texto livre em tabela: mantém as quebras de linha e uma largura legível. */
 export const TextoLongo = ({ children }: { children: ReactNode }) => (

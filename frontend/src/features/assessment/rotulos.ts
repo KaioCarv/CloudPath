@@ -1,4 +1,4 @@
-import type { StatusAvaliacao, Valor } from './api';
+import type { Restricao, StatusAvaliacao, Valor } from './api';
 
 export const NOME_VALOR: Record<Valor, string> = {
   SIM: 'Sim',
@@ -9,6 +9,12 @@ export const NOME_VALOR: Record<Valor, string> = {
 export const NOME_STATUS: Record<StatusAvaliacao, string> = {
   RASCUNHO: 'Em rascunho',
   CONCLUIDA: 'Concluída',
+};
+
+export const NOME_RESTRICAO: Record<Restricao, string> = {
+  SIM: 'Sim',
+  NAO: 'Não',
+  NAO_VERIFICADA: 'Não verificada',
 };
 
 /** Definições da especificação, seção 8. */

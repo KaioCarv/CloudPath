@@ -6,7 +6,7 @@ O CloudPath recomenda uma estratégia por meio de uma árvore de decisão determ
 
 ## Estado atual
 
-**Incremento 5 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, modelos de decisão versionados, avaliação com questionário adaptativo, recomendação e auditoria. **Ainda não existem** a revisão do gestor e o relatório: toda recomendação fica aguardando revisão. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
+**Incremento 6 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, modelos de decisão versionados, avaliação com questionário adaptativo, recomendação, revisão do gestor, comparação entre avaliações, relatório e auditoria. **Falta** a consolidação do MVP (I7): carga, ZAP, ASVS, ensaio de restauração e avaliação heurística. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
 
 ## Executar
 
@@ -29,7 +29,7 @@ São sintéticas e existem só no perfil `dev`. A senha de todas é o valor de `
 | Aurora | `administrador@aurora.test`, `analista@aurora.test`, `gestor@aurora.test`, `pesquisador@aurora.test` |
 | Boreal | `administrador@boreal.test`, `analista@boreal.test`, `gestor@boreal.test`, `pesquisador@boreal.test` |
 
-Só administradores gerenciam usuários. Ao criar um, abra o convite no Mailpit para definir a senha. Analistas cadastram o inventário e avaliam os sistemas; administradores e gestores consultam. Só o autor de uma avaliação a responde e conclui. Os três veem os modelos de decisão publicados; só o administrador cria versões. O pesquisador vê, por enquanto, apenas a própria conta. Os sistemas de exemplo são fictícios.
+Só administradores gerenciam usuários. Ao criar um, abra o convite no Mailpit para definir a senha. Analistas cadastram o inventário e avaliam os sistemas; administradores e gestores consultam. Só o autor de uma avaliação a responde e conclui. O gestor confirma a recomendação ou diverge dela, desde que não seja o autor. Aprovar registra uma decisão: nada é migrado nem desativado. Os três veem os modelos de decisão publicados; só o administrador cria versões. O pesquisador vê, por enquanto, apenas a própria conta. Os sistemas de exemplo são fictícios.
 
 ## Desenvolver
 

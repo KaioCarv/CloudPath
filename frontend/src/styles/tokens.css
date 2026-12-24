@@ -41,7 +41,17 @@
   --shadow-flutuante: 0 8px 24px rgb(15 23 42 / 0.14);
 }
 
+/* Relatório impresso (RF13). */
+@page {
+  margin: 16mm 14mm;
+}
+
 @layer base {
+  @media print {
+    h2 {
+      break-after: avoid;
+    }
+  }
   body {
     @apply bg-fundo text-texto text-base font-sans antialiased;
   }

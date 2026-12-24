@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Estado: incremento 5, migrations `V1` a `V5`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
+Estado: incremento 6, migrations `V1` a `V6`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
 
 ```mermaid
 erDiagram
@@ -24,6 +24,10 @@ erDiagram
   avaliacao ||--o{ resposta : registra
   no_decisao ||--o{ resposta : "é respondido em"
   avaliacao ||--o| recomendacao : gera
+  avaliacao ||--o{ pre_requisito_aprovacao : recebe
+  usuario ||--o{ pre_requisito_aprovacao : registra
+  recomendacao ||--o{ revisao : recebe
+  usuario ||--o{ revisao : registra
   organizacao {
     uuid id PK
     varchar nome
@@ -134,6 +138,8 @@ erDiagram
     uuid autor_id FK
     varchar status "RASCUNHO ou CONCLUIDA"
     jsonb snapshot_ativo "da criação; depois, da conclusão"
+    varchar restricao_conhecida "SIM, NAO ou NAO_VERIFICADA; nula no rascunho e antes da V6"
+    varchar restricao_descricao "só com SIM"
     timestamptz criada_em
     timestamptz atualizada_em
     timestamptz concluida_em
@@ -160,6 +166,27 @@ erDiagram
     text justificativa "descreve o caminho"
     timestamptz criada_em
   }
+  pre_requisito_aprovacao {
+    uuid id PK
+    uuid organizacao_id FK
+    uuid avaliacao_id FK
+    varchar tipo "ANALISE_RESTRICAO, PLANO_DESATIVACAO ou VERIFICACAO_DEPENDENCIAS"
+    varchar descricao
+    varchar evidencia "opcional"
+    uuid responsavel_id FK
+    timestamptz registrado_em "vale o último de cada tipo"
+  }
+  revisao {
+    uuid id PK
+    uuid organizacao_id FK
+    uuid recomendacao_id FK
+    integer numero UK "por recomendação; vale o maior"
+    uuid gestor_id FK
+    varchar decisao "CONFIRMA ou DIVERGE"
+    varchar estrategia_alternativa "só ao divergir"
+    varchar motivo "obrigatório ao divergir"
+    timestamptz revisada_em
+  }
   auditoria {
     uuid id PK
     uuid organizacao_id FK
@@ -183,7 +210,7 @@ erDiagram
 | Dependência só na mesma organização (RN09) | FKs compostas de origem e destino |
 | Um único destino, diferente da origem | CHECK em `dependencia` |
 | Valores e obrigatoriedade (D13) | `not null` e CHECK em `sistema`, `tecnologia_sistema` e `dependencia` |
-| Situação da avaliação | Visão `sistema_situacao`, com `security_invoker` para manter o RLS |
+| Situação da avaliação e do sistema | Visões `avaliacao_situacao` e `sistema_situacao`, com `security_invoker` para manter o RLS |
 | Modelo global visível e somente leitura (D1) | Política `leitura_global`, só de SELECT; organização nos nós e transições vem do modelo ([ADR 0006](../decisions/0006-escopo-dos-modelos.md)) |
 | Modelo publicado imutável | Triggers em `modelo_decisao`, `no_decisao` e `transicao`, que valem também para o dono e para TRUNCATE |
 | Publicação e edição simultâneas | O trigger de conteúdo bloqueia a linha do modelo em modo compartilhado |
@@ -194,11 +221,16 @@ erDiagram
 | Avaliação concluída imutável, com respostas e recomendação (RN04) | Triggers, que valem também para o dono e para TRUNCATE |
 | Conclusão e recomendação só existem juntas | Trigger na conclusão e outro, verificado no fim da transação, na recomendação |
 | Resposta e conclusão simultâneas | O trigger de conteúdo bloqueia a linha da avaliação em modo compartilhado |
+| Conclusão com declaração sobre restrição (D3) | Trigger na conclusão; CHECK exige a descrição com SIM, e só nesse caso |
+| Divergência com motivo e alternativa diferente da recomendada (RN05) | CHECK e trigger em `revisao` |
+| Autor não revisa nem analisa a restrição (RN11) | Triggers em `revisao` e `pre_requisito_aprovacao` |
+| Revisões e pré-requisitos só de inserção | Triggers, que valem também para o dono e para TRUNCATE, e ausência de permissão |
+| Revisões simultâneas não se sobrepõem | UNIQUE de recomendação e número |
 | Auditoria só de inserção | Trigger, que vale também para o dono, e ausência de permissão |
 | Privilégio mínimo | `cloudpath_app` só lê organizações. Cria usuário sem senha, não o apaga nem o muda de organização. Em `sessao` e `token_redefinicao`, altera apenas uso e revogação. Não apaga sistemas nem muda o sistema de uma tecnologia ou a origem de uma dependência. Não apaga modelos nem muda a organização ou a base deles. Não apaga avaliações, respostas ou recomendações nem muda sistema, modelo ou autor de uma avaliação |
 
 A busca por nome usa a extensão `unaccent`, incluída na imagem do PostgreSQL.
 
-Ciclo, alcance e completude da árvore não são verificados pelo banco: a aplicação os valida antes de publicar.
+Duas regras são verificadas pela aplicação, não pelo banco: ciclo, alcance e completude da árvore, antes de publicar; e a presença dos pré-requisitos, antes de aprovar (RN06 e RN07, [ADR 0007](../decisions/0007-pre-requisitos-de-aprovacao.md)).
 
 `ator_id` fica vazio quando a ação não prova identidade, como login recusado. O alvo vai em `recurso_id`.

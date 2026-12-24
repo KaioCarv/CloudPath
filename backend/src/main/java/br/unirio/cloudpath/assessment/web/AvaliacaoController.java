@@ -4,8 +4,11 @@ import br.unirio.cloudpath.assessment.application.AvaliacaoService;
 import br.unirio.cloudpath.assessment.application.AvaliacaoService.AvaliacaoDetalhe;
 import br.unirio.cloudpath.assessment.application.AvaliacaoService.AvaliacaoResumo;
 import br.unirio.cloudpath.assessment.application.AvaliacaoService.ResultadoAvaliacao;
+import br.unirio.cloudpath.assessment.domain.FiltroAvaliacoes;
+import br.unirio.cloudpath.assessment.domain.RestricaoConhecida;
 import br.unirio.cloudpath.assessment.domain.StatusAvaliacao;
 import br.unirio.cloudpath.decisionmodel.domain.Resposta;
+import br.unirio.cloudpath.inventory.domain.SituacaoAvaliacao;
 import br.unirio.cloudpath.shared.seguranca.UsuarioAutenticado;
 import br.unirio.cloudpath.shared.web.PaginaResposta;
 import br.unirio.cloudpath.shared.web.Texto;
@@ -49,7 +52,11 @@ class AvaliacaoController {
             @Size(max = 1000) @Pattern(regexp = Texto.VARIAS_LINHAS, message = Texto.MENSAGEM_VARIAS_LINHAS)
                     String evidencia) {}
 
-    record ConclusaoRequisicao(@NotNull Long versao) {}
+    record ConclusaoRequisicao(
+            @NotNull Long versao,
+            @NotNull RestricaoConhecida restricaoConhecida,
+            @Size(max = 2000) @Pattern(regexp = Texto.VARIAS_LINHAS, message = Texto.MENSAGEM_VARIAS_LINHAS)
+                    String restricaoDescricao) {}
 
     private final AvaliacaoService avaliacoes;
 
@@ -61,10 +68,12 @@ class AvaliacaoController {
     @PreAuthorize(LEITURA)
     @Operation(summary = "Lista as avaliações da organização, da mais recente à mais antiga")
     PaginaResposta<AvaliacaoResumo> listar(
+            @RequestParam(required = false) UUID sistemaId,
             @RequestParam(required = false) StatusAvaliacao status,
+            @RequestParam(required = false) SituacaoAvaliacao situacao,
             @RequestParam(defaultValue = "0") @Min(0) @Max(100_000) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return PaginaResposta.de(avaliacoes.listar(status, page, size));
+        return PaginaResposta.de(avaliacoes.listar(new FiltroAvaliacoes(sistemaId, status, situacao), page, size));
     }
 
     @GetMapping("/sistemas/{id}/avaliacoes")
@@ -118,13 +127,14 @@ class AvaliacaoController {
 
     @PostMapping("/avaliacoes/{id}/concluir")
     @PreAuthorize(ESCRITA)
-    @Operation(summary = "Registra a recomendação e torna a avaliação imutável. 403 se não for o autor. 409 se houver "
+    @Operation(summary = "Registra a recomendação e a declaração sobre restrição legal ou contratual, que não altera o "
+            + "resultado, e torna a avaliação imutável. 403 se não for o autor. 409 se houver "
             + "critério pendente, indicado em proximo, em conflito de versão, se já estiver concluída ou se o sistema "
             + "tiver sido excluído")
     AvaliacaoDetalhe concluir(
             @PathVariable UUID id,
             @Valid @RequestBody ConclusaoRequisicao d,
             @AuthenticationPrincipal UsuarioAutenticado ator) {
-        return avaliacoes.concluir(id, d.versao(), ator);
+        return avaliacoes.concluir(id, d.versao(), d.restricaoConhecida(), d.restricaoDescricao(), ator);
     }
 }

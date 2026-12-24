@@ -224,6 +224,28 @@ class AvaliacaoTest extends TesteDeApi {
         pendente(seguinte, "DC9");
     }
 
+    /** D3: a declaração acompanha a conclusão e não altera o resultado do modelo. */
+    @Test
+    void D3_conclusaoExigeDeclararSeHaRestricaoConhecida() throws Exception {
+        UUID modelo = Banco.modelo(org, true);
+        var a = responder(json(201, criar(sistema, modelo, analista)), "DC1", "SIM", null, null);
+        assertThat(a.get("restricao").isNull()).isTrue();
+        String rota = "/api/avaliacoes/" + id(a) + "/concluir";
+        for (String resto : List.of("", ",\"restricaoConhecida\":\"SIM\"",
+                ",\"restricaoConhecida\":\"SIM\",\"restricaoDescricao\":\"  \"",
+                ",\"restricaoConhecida\":\"NAO\",\"restricaoDescricao\":\"Contrato\"",
+                ",\"restricaoConhecida\":\"SIM\",\"restricaoDescricao\":\"" + "x".repeat(2001) + "\"")) {
+            recusado(400, "DADOS_INVALIDOS", enviar(POST, rota, "{\"versao\":1" + resto + "}", analista));
+        }
+        assertThat(ler("/api/avaliacoes/" + id(a))).isEqualTo(a);
+        var c = json(200, enviar(POST, rota,
+                "{\"versao\":1,\"restricaoConhecida\":\"SIM\",\"restricaoDescricao\":\" Contrato vigente \"}", analista));
+        assertThat(c.get("restricao").get("conhecida").asString()).isEqualTo("SIM");
+        assertThat(c.get("restricao").get("descricao").asString()).isEqualTo("Contrato vigente");
+        assertThat(c.get("resultado")).isEqualTo(a.get("resultado"));
+        assertThat(c.get("recomendacao").get("estrategia").asString()).isEqualTo("RETAIN");
+    }
+
     @Test
     void RNF15_gravacoesSimultaneasDaMesmaVersaoNaoSeSobrepoem() throws Exception {
         var a = criar();
@@ -288,6 +310,11 @@ class AvaliacaoTest extends TesteDeApi {
         assertThat(ids(ler("/api/avaliacoes?status=CONCLUIDA"))).containsExactly(id(primeira));
         assertThat(ids(ler("/api/avaliacoes?status=RASCUNHO"))).containsExactly(id(segunda));
         assertThat(ids(ler("/api/avaliacoes?size=1&page=1"))).containsExactly(id(primeira));
+        assertThat(ids(ler("/api/avaliacoes?situacao=AGUARDANDO_REVISAO"))).containsExactly(id(primeira));
+        assertThat(ids(ler("/api/avaliacoes?situacao=REVISADA"))).isEmpty();
+        assertThat(ids(ler("/api/avaliacoes?sistemaId=" + outro))).containsExactly(id(segunda));
+        assertThat(ids(ler("/api/avaliacoes?status=CONCLUIDA&sistemaId=" + outro))).isEmpty();
+        assertThat(ler("/api/avaliacoes").get("itens").get(0).get("situacao").asString()).isEqualTo("EM_RASCUNHO");
         assertThat(ids(ler("/api/sistemas/" + sistema + "/avaliacoes"))).containsExactly(id(primeira));
         assertThat(nomes("AGUARDANDO_REVISAO")).containsExactly("Folha");
         assertThat(nomes("EM_RASCUNHO")).containsExactly("Portal");
@@ -324,7 +351,7 @@ class AvaliacaoTest extends TesteDeApi {
 
     private MockHttpServletResponse concluir(JsonNode a, Cookie acesso) throws Exception {
         return enviar(POST, "/api/avaliacoes/" + id(a) + "/concluir",
-                "{\"versao\":" + a.get("versao").asLong() + "}", acesso);
+                "{\"versao\":" + a.get("versao").asLong() + ",\"restricaoConhecida\":\"NAO\"}", acesso);
     }
 
     private JsonNode ler(String rota) throws Exception {
