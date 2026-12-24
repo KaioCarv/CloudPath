@@ -22,7 +22,7 @@ class ArquiteturaTest {
     void compartilhadoNaoConheceModulosDeNegocio() {
         noClasses().that().resideInAPackage(RAIZ + ".shared..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        RAIZ + ".identity..", RAIZ + ".inventory..", RAIZ + ".audit..")
+                        RAIZ + ".identity..", RAIZ + ".inventory..", RAIZ + ".decisionmodel..", RAIZ + ".audit..")
                 .check(CLASSES);
     }
 
@@ -44,7 +44,8 @@ class ArquiteturaTest {
     @Test
     void casosDeUsoNaoConhecemWeb() {
         noClasses().that().resideInAPackage(RAIZ + ".*.application..")
-                .should().dependOnClassesThat().resideInAnyPackage(RAIZ + ".identity.web..", RAIZ + ".inventory.web..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        RAIZ + ".identity.web..", RAIZ + ".inventory.web..", RAIZ + ".decisionmodel.web..")
                 .check(CLASSES);
     }
 
@@ -52,6 +53,17 @@ class ArquiteturaTest {
     void inventarioNaoConheceIdentidade() {
         noClasses().that().resideInAPackage(RAIZ + ".inventory..")
                 .should().dependOnClassesThat().resideInAPackage(RAIZ + ".identity..")
+                .check(CLASSES);
+    }
+
+    /** O motor é dado e regra pura: não depende de persistência nem de outros módulos de negócio. */
+    @Test
+    void motorDeDecisaoEIndependente() {
+        noClasses().that().resideInAPackage(RAIZ + ".decisionmodel.domain..")
+                .should().dependOnClassesThat().resideOutsideOfPackages("java..", RAIZ + ".decisionmodel.domain..")
+                .check(CLASSES);
+        noClasses().that().resideInAPackage(RAIZ + ".decisionmodel..")
+                .should().dependOnClassesThat().resideInAnyPackage(RAIZ + ".identity..", RAIZ + ".inventory..")
                 .check(CLASSES);
     }
 

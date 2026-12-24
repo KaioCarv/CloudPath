@@ -10,21 +10,16 @@ import br.unirio.cloudpath.shared.seguranca.Perfil;
 import br.unirio.cloudpath.suporte.Banco;
 import br.unirio.cloudpath.suporte.TesteDeApi;
 import jakarta.servlet.http.Cookie;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /** RF02 a RF05, RN09, T15 e T17. Permissões e acesso cruzado ficam em AutorizacaoRotasTest. */
 class InventarioTest extends TesteDeApi {
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String MINIMO = "\"ambiente\":\"PRODUCAO\",\"criticidade\":\"ALTA\"";
     /** Campos obrigatórios de uma dependência, exceto o destino. */
     private static final String VINCULO = "\"tipo\":\"API\",\"criticidade\":\"ALTA\",\"descricao\":\"D\"";
@@ -356,26 +351,5 @@ class InventarioTest extends TesteDeApi {
 
     private int status(String rota) throws Exception {
         return mvc.perform(get(java.net.URI.create(rota)).cookie(acesso)).andReturn().getResponse().getStatus();
-    }
-
-    private static List<Integer> simultaneos(
-            Callable<MockHttpServletResponse> uma, Callable<MockHttpServletResponse> outra) throws Exception {
-        try (var executor = Executors.newFixedThreadPool(2)) {
-            var codigos = new ArrayList<Integer>();
-            for (var futuro : executor.invokeAll(List.of(uma, outra))) {
-                codigos.add(futuro.get().getStatus());
-            }
-            return codigos;
-        }
-    }
-
-    private static JsonNode json(int esperado, MockHttpServletResponse r) throws Exception {
-        assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(esperado);
-        return JSON.readTree(r.getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
-    }
-
-    private static void recusado(int status, String codigo, MockHttpServletResponse r) throws Exception {
-        assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(status);
-        assertThat(r.getContentAsString()).contains("\"codigo\":\"" + codigo + "\"");
     }
 }

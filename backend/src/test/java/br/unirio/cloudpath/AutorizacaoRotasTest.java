@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import br.unirio.cloudpath.shared.seguranca.Perfil;
+import br.unirio.cloudpath.suporte.ArvoreWer;
 import br.unirio.cloudpath.suporte.Banco;
 import br.unirio.cloudpath.suporte.TesteDeApi;
 import java.sql.SQLException;
@@ -62,35 +63,55 @@ class AutorizacaoRotasTest extends TesteDeApi {
             entry("GET /api/sistemas/{id}/dependencias", CONSULTA),
             entry("POST /api/sistemas/{id}/dependencias", ANALISTA),
             entry("PATCH /api/sistemas/{id}/dependencias/{dependenciaId}", ANALISTA),
-            entry("DELETE /api/sistemas/{id}/dependencias/{dependenciaId}", ANALISTA));
+            entry("DELETE /api/sistemas/{id}/dependencias/{dependenciaId}", ANALISTA),
+            entry("GET /api/modelos", CONSULTA),
+            entry("GET /api/modelos/{id}", CONSULTA),
+            entry("POST /api/modelos", ADMIN),
+            entry("PATCH /api/modelos/{id}", ADMIN),
+            entry("POST /api/modelos/{id}/validar", ADMIN),
+            entry("POST /api/modelos/{id}/publicar", ADMIN));
 
     /** Corpo válido, para que a recusa só possa vir da permissão ou do escopo. */
-    private static final Map<String, String> CORPOS = Map.of(
-            "POST /api/usuarios", "{\"nome\":\"Nova\",\"email\":\"%s@exemplo.test\",\"perfis\":[\"ANALISTA\"]}",
-            "PATCH /api/usuarios/{id}", "{\"versao\":0,\"nome\":\"Outro nome\"}",
-            "POST /api/sistemas", "{\"nome\":\"Novo\",\"descricao\":\"D\",\"ambiente\":\"PRODUCAO\",\"criticidade\":\"ALTA\"}",
-            "PATCH /api/sistemas/{id}", "{\"versao\":0,\"nome\":\"Outro nome\"}",
-            "POST /api/sistemas/{id}/tecnologias", "{\"tipo\":\"Linguagem\",\"nome\":\"COBOL\"}",
-            "PATCH /api/sistemas/{id}/tecnologias/{tecnologiaId}", "{\"versao\":0,\"nome\":\"Outro nome\"}",
-            "POST /api/sistemas/{id}/dependencias",
-            "{\"nomeExterno\":\"X\",\"tipo\":\"API\",\"criticidade\":\"ALTA\",\"descricao\":\"D\"}",
-            "PATCH /api/sistemas/{id}/dependencias/{dependenciaId}", "{\"versao\":0,\"nomeExterno\":\"Y\"}");
+    private static final Map<String, String> CORPOS = Map.ofEntries(
+            entry("POST /api/usuarios", "{\"nome\":\"Nova\",\"email\":\"%s@exemplo.test\",\"perfis\":[\"ANALISTA\"]}"),
+            entry("PATCH /api/usuarios/{id}", "{\"versao\":0,\"nome\":\"Outro nome\"}"),
+            entry("POST /api/sistemas",
+                    "{\"nome\":\"Novo\",\"descricao\":\"D\",\"ambiente\":\"PRODUCAO\",\"criticidade\":\"ALTA\"}"),
+            entry("PATCH /api/sistemas/{id}", "{\"versao\":0,\"nome\":\"Outro nome\"}"),
+            entry("POST /api/sistemas/{id}/tecnologias", "{\"tipo\":\"Linguagem\",\"nome\":\"COBOL\"}"),
+            entry("PATCH /api/sistemas/{id}/tecnologias/{tecnologiaId}", "{\"versao\":0,\"nome\":\"Outro nome\"}"),
+            entry("POST /api/sistemas/{id}/dependencias",
+                    "{\"nomeExterno\":\"X\",\"tipo\":\"API\",\"criticidade\":\"ALTA\",\"descricao\":\"D\"}"),
+            entry("PATCH /api/sistemas/{id}/dependencias/{dependenciaId}", "{\"versao\":0,\"nomeExterno\":\"Y\"}"),
+            entry("POST /api/modelos",
+                    "{\"identificador\":\"V-%s\",\"descricao\":\"D\",\"modeloBaseId\":\"" + ArvoreWer.ID + "\"}"),
+            entry("PATCH /api/modelos/{id}", "{\"versao\":0,\"descricao\":\"Outra\"}"),
+            entry("POST /api/modelos/{id}/publicar", "{\"versao\":0}"));
 
     /** Recursos de uma organização, para compor as rotas. */
-    private record Alvos(UUID usuario, UUID sistema, UUID tecnologia, UUID dependencia) {
+    private record Alvos(
+            UUID usuario, UUID sistema, UUID tecnologia, UUID dependencia, UUID modelo, UUID rascunho) {
 
         static Alvos criar(UUID org) throws SQLException {
             UUID sistema = Banco.sistema(org, "Sistema");
             return new Alvos(Banco.pessoaSemSenha(org, Perfil.ANALISTA).id(), sistema,
-                    Banco.tecnologia(org, sistema), Banco.dependencia(org, sistema, null));
+                    Banco.tecnologia(org, sistema), Banco.dependencia(org, sistema, null),
+                    Banco.modelo(org, true), Banco.modelo(org, false));
         }
 
         static Alvos inexistentes() {
-            return new Alvos(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+            return new Alvos(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                    UUID.randomUUID(), UUID.randomUUID());
         }
 
-        String compor(String rota) {
-            return rota.replace("{id}", (rota.startsWith("/api/usuarios") ? usuario : sistema).toString())
+        String compor(String metodo, String rota) {
+            UUID id = switch (rota.split("/")[2]) {
+                case "usuarios" -> usuario;
+                // Consulta de analista e gestor só alcança o publicado; as demais rotas exigem rascunho.
+                case "modelos" -> metodo.equals("GET") ? modelo : rascunho;
+                default -> sistema;
+            };
+            return rota.replace("{id}", String.valueOf(id))
                     .replace("{tecnologiaId}", tecnologia.toString())
                     .replace("{dependenciaId}", dependencia.toString());
         }
@@ -161,9 +182,10 @@ class AutorizacaoRotasTest extends TesteDeApi {
         return PROTEGIDAS.keySet().stream().filter(r -> r.matches(".*\\{id}/.*\\{.*")).map(rota ->
                 DynamicTest.dynamicTest(rota, () -> {
                     var itemAlheio = new Alvos(
-                            null, proprios.sistema(), alheios.tecnologia(), alheios.dependencia());
+                            null, proprios.sistema(), alheios.tecnologia(), alheios.dependencia(), null, null);
                     var outroPai = new Alvos(
-                            null, Banco.sistema(org, "Outro"), proprios.tecnologia(), proprios.dependencia());
+                            null, Banco.sistema(org, "Outro"), proprios.tecnologia(), proprios.dependencia(),
+                            null, null);
                     verificar(chamar(rota, itemAlheio, Perfil.ANALISTA), 404, "NAO_ENCONTRADO");
                     verificar(chamar(rota, outroPai, Perfil.ANALISTA), 404, "NAO_ENCONTRADO");
                 }));
@@ -171,7 +193,7 @@ class AutorizacaoRotasTest extends TesteDeApi {
 
     private MockHttpServletResponse chamar(String rota, Alvos alvos, Perfil perfil) throws Exception {
         String[] partes = rota.split(" ");
-        var req = comCsrf(request(HttpMethod.valueOf(partes[0]), alvos.compor(partes[1])));
+        var req = comCsrf(request(HttpMethod.valueOf(partes[0]), alvos.compor(partes[0], partes[1])));
         if (partes[0].equals("DELETE")) {
             req.param("versao", "0");
         }

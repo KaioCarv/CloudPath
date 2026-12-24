@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Estado: incremento 3, migrations `V1` a `V3`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
+Estado: incremento 4, migrations `V1` a `V4`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
 
 ```mermaid
 erDiagram
@@ -13,6 +13,11 @@ erDiagram
   sistema ||--o{ tecnologia_sistema : usa
   sistema ||--o{ dependencia : origem
   sistema |o--o{ dependencia : destino
+  organizacao |o--o{ modelo_decisao : "possui, exceto o global"
+  modelo_decisao |o--o{ modelo_decisao : "é base de"
+  modelo_decisao ||--o{ no_decisao : contem
+  modelo_decisao ||--o{ transicao : contem
+  no_decisao ||--o{ transicao : "origem e destino"
   organizacao {
     uuid id PK
     varchar nome
@@ -88,6 +93,33 @@ erDiagram
     varchar descricao
     bigint versao
   }
+  modelo_decisao {
+    uuid id PK
+    uuid organizacao_id FK "nulo: modelo global"
+    varchar identificador UK "por organização"
+    varchar descricao
+    uuid modelo_base_id FK "nulo só no original"
+    varchar status "RASCUNHO ou PUBLICADO"
+    uuid no_inicial_id FK
+    timestamptz publicado_em
+    bigint versao
+  }
+  no_decisao {
+    uuid id PK
+    uuid modelo_id FK
+    varchar tipo "CRITERIO ou ESTRATEGIA"
+    varchar codigo "DC1 a DC999, ou a estratégia"
+    varchar dimensao "só critério"
+    varchar pergunta "só critério"
+    varchar estrategia "só folha"
+  }
+  transicao {
+    uuid id PK
+    uuid modelo_id FK
+    uuid origem_no_id FK
+    varchar resposta "SIM ou NAO"
+    uuid destino_no_id FK
+  }
   auditoria {
     uuid id PK
     uuid organizacao_id FK
@@ -112,9 +144,15 @@ erDiagram
 | Um único destino, diferente da origem | CHECK em `dependencia` |
 | Valores e obrigatoriedade (D13) | `not null` e CHECK em `sistema`, `tecnologia_sistema` e `dependencia` |
 | Situação da avaliação | Visão `sistema_situacao`, com `security_invoker` para manter o RLS |
+| Modelo global visível e somente leitura (D1) | Política `leitura_global`, só de SELECT; organização nos nós e transições vem do modelo ([ADR 0006](../decisions/0006-escopo-dos-modelos.md)) |
+| Modelo publicado imutável | Triggers em `modelo_decisao`, `no_decisao` e `transicao`, que valem também para o dono e para TRUNCATE |
+| Publicação e edição simultâneas | O trigger de conteúdo bloqueia a linha do modelo em modo compartilhado |
+| Transição só entre nós do mesmo modelo, uma por resposta | FKs compostas e índice único |
 | Auditoria só de inserção | Trigger, que vale também para o dono, e ausência de permissão |
-| Privilégio mínimo | `cloudpath_app` só lê organizações. Cria usuário sem senha, não o apaga nem o muda de organização. Em `sessao` e `token_redefinicao`, altera apenas uso e revogação. Não apaga sistemas nem muda o sistema de uma tecnologia ou a origem de uma dependência |
+| Privilégio mínimo | `cloudpath_app` só lê organizações. Cria usuário sem senha, não o apaga nem o muda de organização. Em `sessao` e `token_redefinicao`, altera apenas uso e revogação. Não apaga sistemas nem muda o sistema de uma tecnologia ou a origem de uma dependência. Não apaga modelos nem muda a organização ou a base deles |
 
 A busca por nome usa a extensão `unaccent`, incluída na imagem do PostgreSQL.
+
+Ciclo, alcance e completude da árvore não são verificados pelo banco: a aplicação os valida antes de publicar.
 
 `ator_id` fica vazio quando a ação não prova identidade, como login recusado. O alvo vai em `recurso_id`.

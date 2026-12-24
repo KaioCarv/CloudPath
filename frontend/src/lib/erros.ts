@@ -13,7 +13,10 @@ export function mensagemDeErro(erro: unknown) {
   return erro.message;
 }
 
-/** Leva a recusa do servidor ao campo correspondente. */
+/**
+ * Leva a recusa do servidor ao campo correspondente. Posições de lista chegam como `itens[0].nome`, que o
+ * formulário chama de `itens.0.nome`.
+ */
 export function mostrarErrosNosCampos<T extends FieldValues>(
   erro: unknown,
   campos: FieldPath<T>[],
@@ -21,7 +24,8 @@ export function mostrarErrosNosCampos<T extends FieldValues>(
 ) {
   if (!(erro instanceof ApiError)) return;
   erro.camposInvalidos.forEach(({ campo, mensagem }, i) => {
-    const alvo = campos.find((c) => c === campo);
+    const nome = campo.replace(/\[(\d+)\]/g, '.$1');
+    const alvo = campos.find((c) => c === nome);
     const texto = mensagem.charAt(0).toUpperCase() + mensagem.slice(1);
     if (alvo) definir(alvo, { message: `${texto}.` }, { shouldFocus: i === 0 });
   });

@@ -124,3 +124,42 @@ Depois da D13, em duas outras cópias: descrição obrigatória, limite do tipo,
 - Desempenho com inventário grande: I7. O pacote JavaScript tem 540 kB (167 kB comprimido), acima do aviso de 500 kB do Vite.
 - Leitor de tela, Lighthouse e outros navegadores além do Chromium.
 - actionlint não foi repetido, pois o workflow não mudou. CI do GitHub: depende de push.
+
+## Incremento 4, 2026-12-24
+
+Mesmo ambiente do I3, com jqwik 1.10.2. O E2E usou uma stack isolada, com volume e senhas novos.
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Backend | `./mvnw verify` | 371 testes, 0 falhas |
+| Motor e validador, sem banco | `./mvnw test -Dgroups=unitario` | 0 falhas; T01 a T08, T12, 16 caminhos, 24 arestas e 4 propriedades com 1.000 execuções cada |
+| `WER-2025-v1` gravado no banco | `ModeloTest` | Igual ao gabarito transcrito do PDF; os 16 caminhos chegam à estratégia esperada |
+| Frontend | `npm run verificar` | Formato, lint, tipos e build sem erros; 42 testes, 0 falhas |
+| E2E e axe | `npm run e2e` | 38 testes (19 em 1280 px e 19 em 375 px), 0 falhas, em duas rodadas, uma antes e outra depois do ajuste da tabela |
+| Atualização do I3 para o I4 | Banco criado pela imagem do I3, depois a do I4 | Migration `V4` aplicada; conteúdo de 7 tabelas idêntico antes e depois |
+| Imagens do backend e do frontend | Trivy 0.77.0, HIGH e CRITICAL | 0 nas duas |
+| `pom.xml`, `package-lock.json`, Dockerfiles | Trivy 0.77.0, HIGH e CRITICAL, `--offline-scan` | 0 |
+| Segredos | gitleaks 8.30.1, modo `dir` | Nenhum encontrado |
+| Log da API durante o E2E | Busca por e-mail, link de senha e textos digitados | Nenhuma ocorrência |
+
+### Sabotagem controlada
+
+Em três cópias temporárias, todas detectadas:
+
+| Proteção removida ou alterada | Resultado |
+|---|---|
+| DC6 invertido na carga, trigger dos nós e exigência de organização para ler o modelo global | 10 falhas, ao menos uma por proteção |
+| Rascunho oculto a quem não administra, validação antes de publicar e perfil de escrita | 10 falhas, ao menos uma por proteção |
+| DESCONHECIDO tratado como NÃO e detecção de ciclo | 20 falhas, ao menos uma por proteção |
+
+### Defeitos encontrados e corrigidos
+
+1. **Contrato OpenAPI com esquema errado.** O tipo da versão de base tinha o mesmo nome de um tipo do inventário, e o contrato descrevia o campo com o esquema do outro. Tipo renomeado.
+2. **Destinos fora da tela no celular.** Em 375 px, "Se sim" e "Se não" só apareciam com rolagem lateral. A pergunta passou para a coluna do critério. Visto na inspeção das capturas; o axe não acusa.
+
+### Não verificado
+
+- Execução do motor por uma avaliação real, com respostas gravadas: I5.
+- Comparação com as respostas originais dos dez ativos do artigo (QA1): depende dos dados.
+- Leitor de tela, Lighthouse e outros navegadores além do Chromium.
+- actionlint não foi repetido, pois o workflow não mudou. CI do GitHub: depende de push.

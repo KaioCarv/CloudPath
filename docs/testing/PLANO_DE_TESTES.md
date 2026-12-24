@@ -2,7 +2,7 @@
 
 | Nível | Ferramenta | O que prova |
 |---|---|---|
-| Unitário | JUnit, ArchUnit; jqwik a partir do I4 | Regras puras e fronteiras |
+| Unitário | JUnit, ArchUnit, jqwik | Regras puras e fronteiras |
 | Integração | Spring, Testcontainers, PostgreSQL 18, Mailpit | API, permissões e garantias por SQL direto |
 | Componente | Vitest, Testing Library | Estados de tela e cliente da API |
 | E2E | Playwright, axe | Fluxos reais em 1280 px e 375 px |
@@ -15,6 +15,7 @@
 - Rota nova entra em `AutorizacaoRotasTest`, ou o teste falha. Rota com `{id}` ganha o teste de acesso cruzado.
 - Tabela nova sem RLS faz `EsquemaTest` falhar.
 - Proteção crítica é validada por sabotagem: removida em cópia temporária, o teste precisa falhar.
+- O gabarito da árvore (`ArvoreWer`) é transcrito do PDF, sem ler a migration. O banco é comparado com ele.
 - Falha intermitente é investigada, não repetida até passar.
 
 ## Scanners locais

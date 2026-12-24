@@ -59,7 +59,7 @@ O tema padrão do Tailwind foi desligado. Só existem as cores abaixo.
 | `Select`, `Textarea`, `RadioGroup` | Pronto | Elementos nativos, com o mesmo rótulo, dica e erro do `FormField` (base `Campo`). `Select` sempre tem opção vazia, sem escolha prévia |
 | `CheckboxGroup` | Pronto | `fieldset` com legenda; cada opção pode ter dica |
 | `Dialog` | Pronto | `<dialog>` nativo para formulário curto ligado à página. Fecha com Esc e devolve o foco a quem o abriu |
-| `ConfirmDialog` | Pronto | Para ação que afeta outra pessoa ou é difícil de desfazer. Foco inicial em "Cancelar"; recusa do servidor aparece no diálogo, com links para o que a causou quando houver |
+| `ConfirmDialog` | Pronto | Para ação que afeta outra pessoa ou é difícil de desfazer, como publicar um modelo. Foco inicial em "Cancelar"; recusa do servidor aparece no diálogo, com links para o que a causou quando houver |
 | `Badge` | Pronto | Texto obrigatório |
 | `Skeleton` | Pronto | Acompanha texto "Carregando" para leitor de tela |
 | `EmptyState`, `ErrorState` | Pronto | Diz o que houve e o próximo passo. Erro mostra o código de correlação |
@@ -68,6 +68,7 @@ O tema padrão do Tailwind foi desligado. Só existem as cores abaixo.
 | `FilterBar` | Pronto | Aplica ao enviar. Filtros ficam na URL e voltam à primeira página |
 | `DataTable`, `Pagination` | Pronto | Legenda, cabeçalhos de coluna, rolagem horizontal focável. Página fica na URL |
 | `AppShell`, `Logo` | Pronto | Navegação só com o que o perfil acessa e já existe |
+| `TabelaDaArvore` | Pronto, em `features/decisionmodel` | Um critério por linha, na ordem do servidor. A pergunta fica sob o código, para que os destinos caibam em 375 px. Estratégia em negrito |
 | `Toast`, `Timeline` | Previsto | Criar no incremento que os usar |
 | `DecisionPath`, `QuestionCard`, `EvidenceBlock`, `StrategyBadge`, `ApprovalStatus` | Previsto (I5, I6) | Componentes de domínio, fora de `components/ui` |
 

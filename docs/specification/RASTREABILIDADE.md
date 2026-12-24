@@ -8,6 +8,7 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 - **EM ANDAMENTO** em requisito transversal: a parte do incremento atual está pronta e testada; o restante depende dos próximos.
 - **RF01** só passa a VALIDADO quando toda a matriz de permissões do PDF tiver rotas; as existentes já estão testadas.
 - **RF05** passa a VALIDADO quando o filtro por situação for testado com avaliações reais: rascunho e aguardando revisão no I5; bloqueada e revisada no I6.
+- **RN01, RN02, RN03 e T08:** o motor e o modelo estão testados. A parte da avaliação (rotas, trigger de inserção e recálculo) pertence ao I5.
 - **Evidência:** [resultados de testes](../testing/RESULTADOS.md).
 - **D1 a D13:** decisões, com a situação de cada uma, descritas no [plano](../PLANO.md#9-decisões-da-dupla).
 
@@ -23,12 +24,12 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 | RF06 | Criar avaliação versionada | MVP | assessment | RF02, RF14 | Registra ativo, autor, data e versão da árvore | Compl.: rejeita modelo não publicado | I5 | NÃO INICIADO |
 | RF07 | Responder questionário adaptativo | MVP | assessment | RF06 | Exibe o próximo DC conforme a resposta; salva rascunho | T08, T09 | I5 | NÃO INICIADO |
 | RF08 | Registrar evidências | MVP | assessment | RF07 | Resposta admite justificativa, referência e DESCONHECIDO | T08; compl. | I5 | NÃO INICIADO |
-| RF09 | Executar motor de decisão | MVP | decisionmodel | RF14 | Mesmas respostas e versão geram mesmo resultado e caminho | T01–T08; compl.: 16 caminhos, 24 arestas, jqwik | I4 | NÃO INICIADO |
+| RF09 | Executar motor de decisão | MVP | decisionmodel | RF14 | Mesmas respostas e versão geram mesmo resultado e caminho | T01–T08; compl.: 16 caminhos, 24 arestas, jqwik | I4 | VALIDADO |
 | RF10 | Exibir recomendação | MVP | assessment | RF07, RF09 | Mostra estratégia, critérios percorridos, justificativa e pendências | Compl.: E2E | I5 | NÃO INICIADO |
 | RF11 | Consultar histórico | MVP | assessment | RF10 | Avaliações concluídas imutáveis e comparáveis | T16; compl.: comparação | I6 | NÃO INICIADO |
 | RF12 | Revisão gerencial | MVP | review | RF10, D3 | Gestor confirma ou diverge com justificativa; original preservada | T11, T19 | I6 | NÃO INICIADO |
 | RF13 | Exportar diagnóstico | MVP | assessment | RF10, RF12, D6 | Relatório com ativo, versão, respostas, caminho e revisão | Compl.: conteúdo e acesso cruzado | I6 | NÃO INICIADO |
-| RF14 | Gerenciar versões do modelo | MVP | decisionmodel | RF01, D1 | Publica versão imutável após validar nós e transições | T12; compl.: SQL direto em modelo publicado | I4 | NÃO INICIADO |
+| RF14 | Gerenciar versões do modelo | MVP | decisionmodel | RF01, D1 | Publica versão imutável após validar nós e transições | T12; compl.: SQL direto em modelo publicado | I4 | VALIDADO |
 | RF15 | Registrar riscos e mitigação | V2 | risk | RF10, D8 | Evidência, impacto, probabilidade e ação | A definir na V2 | V2 | NÃO INICIADO |
 | RF16 | Gerar plano de migração | V2 | roadmap | RF12, D8 | Etapas editáveis, responsáveis, dependências e status | A definir na V2 | V2 | NÃO INICIADO |
 | RF17 | Dashboard do portfólio | V2 | portfolio | RF10, D8 | Contagens por estratégia, pendência e criticidade, sem métricas inventadas | A definir na V2 | V2 | NÃO INICIADO |
@@ -48,7 +49,7 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 | RNF02 | Isolamento | MVP | todos | Filtro central e FKs compostas; acesso cruzado retorna 404 | T10, T15; teste gerado por endpoint | I1 em diante | EM ANDAMENTO |
 | RNF03 | Privacidade | MVP, V2 | todos, study | Sem credenciais ou código proprietário; exportação anonimizada; retenção definida; dados mínimos do participante | T22; revisão manual | I6, V2 | NÃO INICIADO |
 | RNF04 | Desempenho | MVP | API | p95 ≤ 2 s em operações comuns sem IA, 20 usuários concorrentes, ambiente documentado | k6 | I7 | NÃO INICIADO |
-| RNF05 | Reprodutibilidade | MVP | decisionmodel, assessment | Versão, entradas, caminho e resultado persistidos | T01–T09; jqwik | I4, I5 | NÃO INICIADO |
+| RNF05 | Reprodutibilidade | MVP | decisionmodel, assessment | Versão, entradas, caminho e resultado persistidos | T01–T09; jqwik | I4, I5 | EM ANDAMENTO |
 | RNF06 | Usabilidade | MVP, V2 | frontend | Progresso, ajuda e salvamento | Avaliação heurística (I7); SUS no estudo (V2) | I5, I7, V2 | NÃO INICIADO |
 | RNF07 | Acessibilidade | MVP | frontend | WCAG 2.2 AA: teclado, contraste, rótulos e erros | axe, Lighthouse e inspeção manual | I1 em diante | EM ANDAMENTO |
 | RNF08 | Manutenibilidade | MVP | todos | Módulos separados, testes, migrations e OpenAPI | CI e teste de fronteira entre módulos | I1 em diante | EM ANDAMENTO |
@@ -64,14 +65,14 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 
 | ID | Regra | Fase | Módulo | Garantia proposta | Testes | Incr. | Estado |
 |---|---|---|---|---|---|---|---|
-| RN01 | Só versão publicada e válida executa avaliação | MVP | assessment | Caso de uso e trigger de inserção | T12; compl. | I4, I5 | NÃO INICIADO |
-| RN02 | Resposta desconhecida no caminho bloqueia recomendação | MVP | decisionmodel | Motor retorna PENDENTE; concluir retorna 409 | T08 | I4, I5 | NÃO INICIADO |
-| RN03 | Alterar resposta invalida o caminho posterior | MVP | assessment | Recálculo em transação; motor lê só o caminho | T09; jqwik | I4, I5 | NÃO INICIADO |
+| RN01 | Só versão publicada e válida executa avaliação | MVP | assessment | Caso de uso e trigger de inserção | T12; compl. | I4, I5 | EM ANDAMENTO |
+| RN02 | Resposta desconhecida no caminho bloqueia recomendação | MVP | decisionmodel | Motor retorna PENDENTE; concluir retorna 409 | T08 | I4, I5 | EM ANDAMENTO |
+| RN03 | Alterar resposta invalida o caminho posterior | MVP | assessment | Recálculo em transação; motor lê só o caminho | T09; jqwik | I4, I5 | EM ANDAMENTO |
 | RN04 | Avaliação concluída é imutável | MVP | assessment | Triggers | T16 | I5 | NÃO INICIADO |
 | RN05 | Divergência exige motivo e preserva a original | MVP | review | CHECK, tabela separada | T11 | I6 | NÃO INICIADO |
 | RN06 | Restrição legal ou contratual bloqueia aprovação até revisão | MVP | review | Pré-requisitos de aprovação (D3) | Compl.: restrição com caminho que não passa por DC11 | I6 | NÃO INICIADO |
 | RN07 | Retire exige plano, verificação de dependências e aprovação | MVP | review | Pré-requisitos de aprovação (D3) | Compl.: também quando Retire é a alternativa | I6 | NÃO INICIADO |
-| RN08 | Não inferir respostas; IA não altera árvore nem aprova | MVP, V3 | decisionmodel, ai | DESCONHECIDO explícito; IA sem acesso de escrita | T08, T20; QA6 | I4, V3 | NÃO INICIADO |
+| RN08 | Não inferir respostas; IA não altera árvore nem aprova | MVP, V3 | decisionmodel, ai | DESCONHECIDO explícito; IA sem acesso de escrita | T08, T20; QA6 | I4, V3 | EM ANDAMENTO |
 | RN09 | Dependência interna só da mesma organização | MVP | inventory | Caso de uso e FK composta | T15 | I3 | VALIDADO |
 | RN10 | Resposta só referencia critério do modelo da avaliação | MVP | assessment | FK composta | Compl.: SQL direto | I5 | NÃO INICIADO |
 | RN11 | Autor não revisa a própria avaliação | MVP | review | Caso de uso (403) e trigger | T19 | I6 | NÃO INICIADO |
@@ -80,18 +81,18 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 
 | ID | Entrada ou ação | Esperado | Requisitos | Nível | Incr. | Estado |
 |---|---|---|---|---|---|---|
-| T01 | DC5 S; DC2 N; DC12 N | Replatform | RF09 | Unitário | I4 | NÃO INICIADO |
-| T02 | DC5 S; DC2 N; DC12 S | Repurchase | RF09 | Unitário | I4 | NÃO INICIADO |
-| T03 | DC5 N; DC7 S; DC9 N | Retire | RF09 | Unitário | I4 | NÃO INICIADO |
-| T04 | DC5 N; DC7 S; DC9 S; DC11 S | Retain | RF09 | Unitário | I4 | NÃO INICIADO |
-| T05 | DC5 N; DC7 S; DC9 S; DC11 N | Rehost | RF09 | Unitário | I4 | NÃO INICIADO |
-| T06 | DC5 N; DC7 N; DC8 S; DC1 N; DC6 N | Refactor (confirmado, ADR 0001) | RF09 | Unitário | I4 | NÃO INICIADO |
-| T07 | DC5 N; DC7 N; DC8 S; DC1 N; DC6 S | Rearchitect (confirmado, ADR 0001) | RF09 | Unitário | I4 | NÃO INICIADO |
-| T08 | DC5 desconhecido | Pendente, sem estratégia | RF07, RN02 | Unitário, API | I4, I5 | NÃO INICIADO |
+| T01 | DC5 S; DC2 N; DC12 N | Replatform | RF09 | Unitário | I4 | VALIDADO |
+| T02 | DC5 S; DC2 N; DC12 S | Repurchase | RF09 | Unitário | I4 | VALIDADO |
+| T03 | DC5 N; DC7 S; DC9 N | Retire | RF09 | Unitário | I4 | VALIDADO |
+| T04 | DC5 N; DC7 S; DC9 S; DC11 S | Retain | RF09 | Unitário | I4 | VALIDADO |
+| T05 | DC5 N; DC7 S; DC9 S; DC11 N | Rehost | RF09 | Unitário | I4 | VALIDADO |
+| T06 | DC5 N; DC7 N; DC8 S; DC1 N; DC6 N | Refactor (confirmado, ADR 0001) | RF09 | Unitário | I4 | VALIDADO |
+| T07 | DC5 N; DC7 N; DC8 S; DC1 N; DC6 S | Rearchitect (confirmado, ADR 0001) | RF09 | Unitário | I4 | VALIDADO |
+| T08 | DC5 desconhecido | Pendente, sem estratégia | RF07, RN02 | Unitário, API | I4, I5 | EM ANDAMENTO |
 | T09 | Alterar DC5 após responder DC2 | Caminho posterior invalidado | RF07, RN03 | Integração | I5 | NÃO INICIADO |
 | T10 | Recurso de outra organização | 404, sem revelar existência | RF01, RNF02 | Integração | I1 em diante | EM ANDAMENTO |
 | T11 | Gestor diverge com justificativa | Original preservada; revisão registrada | RF12, RN05 | Integração | I6 | NÃO INICIADO |
-| T12 | Ciclo, nó inalcançável ou destino inválido | Publicação rejeitada | RF14, RN01 | Unitário, integração | I4 | NÃO INICIADO |
+| T12 | Ciclo, nó inalcançável ou destino inválido | Publicação rejeitada | RF14, RN01 | Unitário, integração | I4 | VALIDADO |
 | T13 | Falha do provedor de IA | Diagnóstico disponível; explicação indisponível | RNF09, RF20 | Integração | V3 | NÃO INICIADO |
 | T14 | Excesso de tentativas de login | 429; bloqueio temporário em auditoria | RNF01, RNF10 | Integração | I1 | VALIDADO |
 | T15 | Dependência para ativo de outra organização | Rejeitada pela aplicação e pela FK composta | RF04, RN09 | Integração, SQL | I3 | VALIDADO |
@@ -112,7 +113,7 @@ Enumeração feita por script sobre a tabela da seção 7, sem executar código 
 
 - O modelo tem **12 critérios, 24 arestas e 16 caminhos completos**, com 3 a 6 respostas cada.
 - T01 a T07 alcançam as sete estratégias, mas deixam **9 arestas sem cobertura**: DC1=S, DC2=S, DC3=S, DC3=N, DC4=S, DC4=N, DC8=N, DC10=S e DC10=N.
-- O teste parametrizado usará os 16 caminhos abaixo, que cobrem as 24 arestas.
+- `MotorDecisaoTest` e `ModeloTest` usam os 16 caminhos abaixo, que cobrem as 24 arestas.
 
 | # | Caminho | Estratégia |
 |---|---|---|

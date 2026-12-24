@@ -1,5 +1,14 @@
 import clsx from 'clsx';
-import { CircleUser, LogOut, Menu, Server, Users, X, type LucideIcon } from 'lucide-react';
+import {
+  CircleUser,
+  LogOut,
+  Menu,
+  Server,
+  Users,
+  Workflow,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { Logo } from '../components/Logo';
@@ -15,6 +24,12 @@ const ITENS: Item[] = [
     rotulo: 'Inventário',
     para: '/sistemas',
     Icone: Server,
+    perfis: ['ADMINISTRADOR', 'ANALISTA', 'GESTOR'],
+  },
+  {
+    rotulo: 'Modelos de decisão',
+    para: '/modelos',
+    Icone: Workflow,
     perfis: ['ADMINISTRADOR', 'ANALISTA', 'GESTOR'],
   },
   { rotulo: 'Usuários', para: '/usuarios', Icone: Users, perfis: ['ADMINISTRADOR'] },

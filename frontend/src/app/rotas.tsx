@@ -2,6 +2,10 @@ import { Link, Navigate, Outlet, useLocation, type RouteObject } from 'react-rou
 import { EmptyState, ErrorState } from '../components/ui/Estados';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
+import { EditarModeloPage } from '../features/decisionmodel/EditarModeloPage';
+import { ModeloPage } from '../features/decisionmodel/ModeloPage';
+import { ModelosPage } from '../features/decisionmodel/ModelosPage';
+import { NovoModeloPage } from '../features/decisionmodel/NovoModeloPage';
 import { useSessao, useTemPerfil, type Perfil } from '../features/identity/api';
 import { ContaPage } from '../features/identity/ContaPage';
 import { DefinirSenhaPage } from '../features/identity/DefinirSenhaPage';
@@ -45,10 +49,10 @@ function AreaAutenticada() {
   return <AppShell sessao={sessao.data} />;
 }
 
-const CONSULTA_INVENTARIO: Perfil[] = ['ADMINISTRADOR', 'ANALISTA', 'GESTOR'];
+const CONSULTA: Perfil[] = ['ADMINISTRADOR', 'ANALISTA', 'GESTOR'];
 
 function Inicio() {
-  const consulta = useTemPerfil(...CONSULTA_INVENTARIO);
+  const consulta = useTemPerfil(...CONSULTA);
   return <Navigate to={consulta ? '/sistemas' : '/conta'} replace />;
 }
 
@@ -114,7 +118,7 @@ export const rotas: RouteObject[] = [
       },
       {
         path: 'sistemas',
-        element: <RequerPerfil perfis={CONSULTA_INVENTARIO} />,
+        element: <RequerPerfil perfis={CONSULTA} />,
         children: [
           { index: true, element: <SistemasPage /> },
           { path: ':id', element: <SistemaPage /> },
@@ -123,6 +127,21 @@ export const rotas: RouteObject[] = [
             children: [
               { path: 'novo', element: <NovoSistemaPage /> },
               { path: ':id/editar', element: <EditarSistemaPage /> },
+            ],
+          },
+        ],
+      },
+      {
+        path: 'modelos',
+        element: <RequerPerfil perfis={CONSULTA} />,
+        children: [
+          { index: true, element: <ModelosPage /> },
+          { path: ':id', element: <ModeloPage /> },
+          {
+            element: <RequerPerfil perfis={['ADMINISTRADOR']} />,
+            children: [
+              { path: 'novo', element: <NovoModeloPage /> },
+              { path: ':id/editar', element: <EditarModeloPage /> },
             ],
           },
         ],

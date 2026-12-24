@@ -174,6 +174,44 @@ public final class Banco {
         });
     }
 
+    /** Versão criada a partir do modelo global, com um único critério: DC1, SIM para RETAIN e NAO para RETIRE. */
+    public static UUID modelo(UUID organizacao, boolean publicado) throws SQLException {
+        UUID id = UUID.randomUUID();
+        return comoApp(organizacao, c -> {
+            atualizar(c, """
+                    insert into modelo_decisao
+                        (id, organizacao_id, identificador, descricao, modelo_base_id, criado_em, atualizado_em)
+                    values (?, ?, ?, 'Modelo sintético', ?, now(), now())
+                    """, id, organizacao, "M-" + id, ArvoreWer.ID);
+            atualizar(c, """
+                    insert into no_decisao (id, modelo_id, tipo, codigo, dimensao, pergunta, estrategia) values
+                        (gen_random_uuid(), ?1, 'CRITERIO', 'DC1', 'Dimensão', 'Pergunta?', null),
+                        (gen_random_uuid(), ?1, 'ESTRATEGIA', 'RETAIN', null, null, 'RETAIN'),
+                        (gen_random_uuid(), ?1, 'ESTRATEGIA', 'RETIRE', null, null, 'RETIRE')
+                    """.replace("?1", "'" + id + "'"));
+            atualizar(c, """
+                    insert into transicao (id, modelo_id, origem_no_id, resposta, destino_no_id)
+                    select gen_random_uuid(), o.modelo_id, o.id, case d.codigo when 'RETAIN' then 'SIM' else 'NAO' end, d.id
+                      from no_decisao o join no_decisao d on d.modelo_id = o.modelo_id and d.tipo = 'ESTRATEGIA'
+                     where o.modelo_id = ? and o.tipo = 'CRITERIO'
+                    """, id);
+            atualizar(c, """
+                    update modelo_decisao set no_inicial_id =
+                        (select n.id from no_decisao n where n.modelo_id = modelo_decisao.id and n.codigo = 'DC1')
+                     where id = ?
+                    """, id);
+            if (publicado) {
+                publicarModelo(c, id);
+            }
+            return id;
+        });
+    }
+
+    public static int publicarModelo(Connection conexao, UUID id) throws SQLException {
+        return atualizar(conexao,
+                "update modelo_decisao set status = 'PUBLICADO', publicado_em = now() where id = ?", id);
+    }
+
     public static List<String> acoesAuditadas(UUID organizacao) throws SQLException {
         return comoApp(organizacao, c -> textos(c, "select acao from auditoria order by ocorrida_em, acao"));
     }

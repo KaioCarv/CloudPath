@@ -1,6 +1,6 @@
 # Plano de implementação do CloudPath
 
-- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores
+- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores. I4 autorizado em 2026-12-24, com D1 aprovada
 - **Data:** 2026-12-22
 - **Base:** PDF v0.3, Prompt Mestre e [ADR 0001](decisions/0001-dc6-rearchitect-refactor.md)
 - **Requisitos e testes:** [matriz de rastreabilidade](specification/RASTREABILIDADE.md)
@@ -47,6 +47,10 @@ O diretório contém apenas o PDF e o Prompt Mestre. Não há código, Git, `CLA
 | L21 | O PDF não define os valores de ambiente, criticidade e tipos, nem quais campos do ativo são obrigatórios | D13 |
 | L22 | Não está dito o que ocorre ao excluir um ativo do qual outros dependem | D13. A exclusão é recusada (409), com a lista dos dependentes |
 | L23 | `versao`, em `tecnologia_sistema`, colide com o controle de concorrência | Versão da tecnologia chama-se `versao_tecnologia`; `versao` é sempre o controle otimista |
+| L24 | Pelo mesmo motivo, o nome da versão do modelo colide com `versao` | Chama-se `identificador` |
+| L25 | A tabela de critérios tem dimensão e pergunta, mas a entidade do nó não detalha os dois campos | `no_decisao` guarda `dimensao` e `pergunta`, obrigatórias em critério |
+| L26 | O PDF não diz de onde parte uma nova versão nem como registrar o motivo da mudança | Parte da cópia de uma versão publicada (`modelo_base_id`), com descrição obrigatória |
+| L27 | Não há regra para excluir rascunho de modelo | Sem exclusão no MVP. O rascunho só é visível ao administrador |
 
 ## 3. Arquitetura e stack
 
@@ -97,7 +101,7 @@ O Prompt Mestre cita JUnit 5; o Spring Boot 4.2 usa JUnit 6, com a mesma API Jup
 | 0003 | **Isolamento por Row-Level Security**, com FKs compostas | Hibernate Filter: não cobre SQL nativo e exige cuidado em buscas por ID. RLS exige papel sem posse das tabelas e contexto por transação |
 | 0004 | **Tokens opacos** de acesso (10 min) e refresh (rotativo), só o hash no banco | JWT: exige gestão de chave e não revoga de imediato |
 | 0005 | Imutabilidade por triggers e privilégios mínimos do papel da aplicação | Só na aplicação: não atende RNF15 |
-| 0006 | Escopo dos modelos (D1) | |
+| 0006 | Modelo de referência global e versões por organização (D1) | Modelos só globais: exigiriam um administrador da plataforma |
 | 0007 | Pré-requisitos de aprovação (D3) | |
 | 0008 | Versões da stack | |
 | 0009 | Senha por link de uso único (D7) | Senha provisória criada pelo administrador: seria conhecida por terceiro |
@@ -157,7 +161,8 @@ Acréscimos ao PDF:
 | `resposta` | `invalidada_em` | RN03: guarda o texto digitado sem influenciar o motor |
 | `avaliacao` | `restricao_conhecida` (SIM, NAO, NAO_VERIFICADA) | L2 |
 | `pre_requisito_aprovacao` | tipo, situação, descrição, evidência, responsável, data | L2, L3 |
-| Tabelas filhas | `organizacao_id` e FK composta | RLS e isolamento em todos os níveis |
+| `modelo_decisao` | `identificador`, `descricao`, `modelo_base_id`; `organizacao_id` nulo no modelo global | D1, L24, L26 |
+| Tabelas filhas | `organizacao_id` e FK composta; em `no_decisao` e `transicao`, a organização é a do modelo (ADR 0006) | RLS e isolamento em todos os níveis |
 | `sistema`, `no_decisao`, `avaliacao` | UNIQUE de apoio às FKs compostas | Exigido pelo PostgreSQL |
 
 O snapshot do ativo inclui tecnologias e dependências e é gravado na conclusão, na mesma transação da recomendação. Se o ativo mudar durante o rascunho, a interface avisará.
@@ -341,6 +346,29 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 
 **Fora do I3:** restauração de sistema excluído e tela de auditoria.
 
+### 8.4 Quarto incremento (I4)
+
+**Fatia:** um administrador cria uma versão a partir de `WER-2025-v1`, edita a árvore, corrige o que a validação aponta e publica; analista e gestor consultam as versões publicadas. O motor executa qualquer versão publicada.
+
+1. Decisão D1, [ADR 0006](decisions/0006-escopo-dos-modelos.md) e lacunas L24 a L27.
+2. Migration `V4`: `modelo_decisao`, `no_decisao`, `transicao`, triggers de imutabilidade, RLS e carga de `WER-2025-v1`.
+3. Motor e validador em Java puro, e serviço que executa um modelo gravado.
+4. Rotas de `/api/modelos`.
+5. Telas de lista, consulta, criação e edição de modelos.
+
+**Aceite do I4**, verificado em 2026-12-24 ([resultados](testing/RESULTADOS.md))
+
+- [x] T01 a T07, os 16 caminhos e as 24 arestas, no motor e com o modelo lido do banco.
+- [x] T08 no motor: resposta desconhecida ou ausente deixa pendente, sem estratégia. A parte da API pertence ao I5.
+- [x] Determinismo e irrelevância das respostas fora do caminho, por propriedades (jqwik).
+- [x] Ciclo, nó inalcançável, destino inválido ou ausente e nó inicial inválido impedem a publicação (T12).
+- [x] Modelo publicado imune a SQL direto, inclusive do dono das tabelas; publicação e edição simultâneas não se cruzam.
+- [x] Modelo global somente leitura; versão de uma organização invisível às demais (T10).
+- [x] Rascunho e modelo publicado: só o publicado executa (RN01).
+- [x] Fluxos por teclado e sem violações no axe, em 1280 px e 375 px.
+
+**Fora do I4:** rota para executar o motor, que só existe dentro de uma avaliação (I5); exclusão de rascunho; comparação visual entre versões.
+
 ## 9. Decisões da dupla
 
 | # | Decisão | Recomendação | Prazo |
@@ -350,7 +378,7 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 | **D7** | Senha inicial e e-mail | **Aprovada em 2026-12-23:** link de uso único para a pessoa definir a senha; Mailpit em desenvolvimento; SMTP configurável ([ADR 0009](decisions/0009-senha-por-link-de-uso-unico.md)) | Decidida |
 | **D5** | Significado de "status" no inventário | **Aprovada em 2026-12-23:** situação da avaliação mais recente: sem avaliação, em rascunho, aguardando revisão, revisada. Ver abaixo | Decidida |
 | **D13** | Valores, obrigatoriedade e exclusão no inventário (L21, L22) | **Definida pelos autores em 2026-12-23.** Ver abaixo | Decidida |
-| D1 | Escopo dos modelos | `WER-2025-v1` global e somente leitura; novas versões pertencem à organização que as criou | Antes do I4 |
+| **D1** | Escopo dos modelos | **Aprovada em 2026-12-24:** `WER-2025-v1` global e somente leitura; novas versões pertencem à organização que as criou ([ADR 0006](decisions/0006-escopo-dos-modelos.md)) | Decidida |
 | D4 | Quem edita uma avaliação | Só o autor; os demais consultam | Antes do I5 |
 | D3 | Aprovação com RN06 e RN07 | Ver abaixo | Antes do I6 |
 | D6 | Formato do relatório | Página imprimível, salva em PDF pelo navegador, além do JSON | Antes do I6 |

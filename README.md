@@ -6,7 +6,7 @@ O CloudPath recomenda uma estratégia por meio de uma árvore de decisão determ
 
 ## Estado atual
 
-**Incremento 3 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, e auditoria. **Ainda não existem** árvore de decisão nem avaliações. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
+**Incremento 4 de 7 do MVP.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, modelos de decisão versionados, motor de decisão e auditoria. **Ainda não existem** avaliações: o motor está testado, mas nenhuma tela o executa. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
 
 ## Executar
 
@@ -29,7 +29,7 @@ São sintéticas e existem só no perfil `dev`. A senha de todas é o valor de `
 | Aurora | `administrador@aurora.test`, `analista@aurora.test`, `gestor@aurora.test`, `pesquisador@aurora.test` |
 | Boreal | `administrador@boreal.test`, `analista@boreal.test`, `gestor@boreal.test`, `pesquisador@boreal.test` |
 
-Só administradores gerenciam usuários. Ao criar um, abra o convite no Mailpit para definir a senha. Analistas cadastram e editam o inventário; administradores e gestores o consultam. O pesquisador vê, por enquanto, apenas a própria conta. Os sistemas de exemplo são fictícios.
+Só administradores gerenciam usuários. Ao criar um, abra o convite no Mailpit para definir a senha. Analistas cadastram e editam o inventário; administradores e gestores o consultam. Os três veem os modelos de decisão publicados; só o administrador cria versões. O pesquisador vê, por enquanto, apenas a própria conta. Os sistemas de exemplo são fictícios.
 
 ## Desenvolver
 

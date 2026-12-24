@@ -20,13 +20,16 @@ Formato `application/problem+json` (RFC 9457):
 | `NAO_AUTENTICADO` | 401 | Sessão ausente, expirada ou revogada. O cliente pode tentar renovar |
 | `ACESSO_NEGADO` | 403 | Perfil sem permissão |
 | `CSRF_INVALIDO` | 403 | Cabeçalho `X-XSRF-TOKEN` ausente ou incorreto |
-| `NAO_ENCONTRADO` | 404 | Inexistente ou de outra organização |
+| `NAO_ENCONTRADO` | 404 | Inexistente ou de outra organização. Também rascunho de modelo, para quem não é administrador |
 | `LINK_INVALIDO` | 400 | Link de senha inexistente, expirado, usado, substituído ou de conta desativada. Não informa qual |
 | `CONFLITO_DE_VERSAO` | 409 | `versao` diferente da atual. Recarregue antes de repetir |
 | `EMAIL_EM_USO` | 409 | E-mail já cadastrado, em qualquer organização |
 | `ULTIMO_ADMINISTRADOR` | 409 | A mudança deixaria a organização sem administrador ativo com senha |
 | `CONVITE_NAO_APLICAVEL` | 409 | Usuário desativado ou que já definiu a senha |
 | `SISTEMA_EM_USO` | 409 | Exclusão de sistema do qual outro depende. Traz `dependentes`: `id` e `nome` de cada um, sem repetição e em ordem de nome |
+| `MODELO_PUBLICADO` | 409 | Alteração ou publicação de modelo já publicado, inclusive o global |
+| `MODELO_INVALIDO` | 409 | Publicação de árvore com problemas. Traz `problemas`: `tipo`, `no` e `mensagem` de cada um |
+| `IDENTIFICADOR_EM_USO` | 409 | Identificador de modelo já usado na organização ou pelo modelo global |
 | `EMAIL_NAO_ENVIADO` | 503 | O servidor SMTP não aceitou o convite |
 | `MUITAS_TENTATIVAS` | 429 | Limite de login ou de pedidos de senha. Traz `Retry-After`, em segundos |
 | `ERRO_INTERNO` | 500 | Falha não prevista. Informe o `correlacaoId` |

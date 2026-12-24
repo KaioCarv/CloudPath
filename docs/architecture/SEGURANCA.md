@@ -1,6 +1,6 @@
 # Segurança
 
-Estado: incremento 3. O checklist ASVS completo e o ZAP pertencem ao I7.
+Estado: incremento 4. O checklist ASVS completo e o ZAP pertencem ao I7.
 
 | Ameaça | Controle | Evidência |
 |---|---|---|
@@ -9,6 +9,9 @@ Estado: incremento 3. O checklist ASVS completo e o ZAP pertencem ao I7.
 | Item alcançado por outro sistema | Busca sempre pelo par sistema e item | `T10_itemAninhado...` |
 | Visão que ignora o isolamento | `security_invoker`, exigido de toda visão por teste | `visoesRespeitam...` |
 | Rota nova sem permissão | Teste que compara todas as rotas à matriz declarada | `AutorizacaoRotasTest` |
+| Modelo de decisão adulterado depois de publicado | Triggers, que valem também para o dono das tabelas, e privilégio mínimo | `RF14_modeloPublicadoEImutavel...`, `RF14_publicacaoEEdicao...` |
+| Administrador mudar a árvore de outra organização ou a global | RLS; modelo global sem política de escrita | `D1_modeloGlobal...`, `AutorizacaoRotasTest` |
+| Árvore com ciclo ou incompleta em uso | Validação antes de publicar e ao montar o motor | T12 em `ModeloTest` e `ValidadorGrafoTest` |
 | Adivinhação de senha | Limites por conta e origem (5), conta (20) e origem (50) em 15 min | T14, `LimitadorLoginTest` |
 | Descoberta de contas no login | Mesma resposta e mesmo cálculo de hash | `recusasSaoIndistinguiveis` (conteúdo; o tempo não foi medido) |
 | Descoberta de contas na recuperação | 202 antes de consultar a conta; mesmo limite para todos | `RF23_respostaIdentica...`, `RNF01_limiteDePedidos...` (conteúdo; o tempo não foi medido) |
@@ -33,6 +36,7 @@ Estado: incremento 3. O checklist ASVS completo e o ZAP pertencem ao I7.
 - **Logins simultâneos:** a tentativa é reservada antes de conferir a senha. Mais de 5 logins corretos ao mesmo tempo, com a mesma conta e origem, recebem 429.
 - **Mailpit 1.35.1:** a imagem traz a CVE-2026-124747 (HIGH, `wget` do BusyBox), sem correção na versão mais recente da imagem. É usada só no ambiente local, sem root, e o `wget` não é executado. Rever até o I7.
 - **Texto livre no inventário:** descrição e evidência podem receber dado sensível por engano. A tela orienta a não incluir senhas, código-fonte ou dados pessoais; não há detecção automática.
+- **Validade científica de versões da organização:** o sistema valida a estrutura da árvore, não o conteúdo. Uma versão própria não tem o respaldo do artigo; por isso a tela mostra a origem, a base e a descrição.
 - **Limite em memória:** reiniciar a API zera as contagens.
 - **Bloqueio de e-mail inexistente** vai para o log, sem auditoria, pois não há organização a que associar.
 - **Credencial do dono do banco** fica no ambiente da API, para o Flyway. Em produção, as migrations devem rodar à parte.

@@ -383,6 +383,149 @@
         }
       }
     },
+    "/api/modelos" : {
+      "get" : {
+        "tags" : [ "Modelos de decisão" ],
+        "summary" : "Lista o modelo global e os da organização, do mais recente ao mais antigo. Rascunhos só aparecem para o administrador",
+        "operationId" : "listar_4",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "RASCUNHO", "PUBLICADO" ]
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 100000,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaRespostaModeloResumo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Modelos de decisão" ],
+        "summary" : "Cria um rascunho da organização a partir de uma versão publicada",
+        "operationId" : "criar_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NovoModeloRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModeloDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos/{id}/validar" : {
+      "post" : {
+        "tags" : [ "Modelos de decisão" ],
+        "summary" : "Aponta o que impede a publicação, sem alterar o modelo",
+        "operationId" : "validar",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Validacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos/{id}/publicar" : {
+      "post" : {
+        "tags" : [ "Modelos de decisão" ],
+        "summary" : "Publica o rascunho, que se torna imutável. 409 com a lista de problemas se a árvore for inválida, em conflito de versão ou se já estiver publicado",
+        "operationId" : "publicar",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicacaoRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModeloDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/senha/solicitar" : {
       "post" : {
         "tags" : [ "Senha" ],
@@ -790,6 +933,70 @@
         }
       }
     },
+    "/api/modelos/{id}" : {
+      "get" : {
+        "tags" : [ "Modelos de decisão" ],
+        "summary" : "Consulta um modelo e sua árvore, um critério por linha. 404 se não existir, for de outra organização ou for rascunho e o perfil não for administrador",
+        "operationId" : "buscar_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModeloDetalhe"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Modelos de decisão" ],
+        "summary" : "Altera os campos informados do rascunho. A árvore é substituída por inteiro e pode ficar incompleta. 409 em conflito de versão ou se o modelo estiver publicado",
+        "operationId" : "alterar_4",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlteracaoModeloRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModeloDetalhe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/me" : {
       "get" : {
         "tags" : [ "Autenticação" ],
@@ -1103,6 +1310,155 @@
           }
         }
       },
+      "NovoModeloRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "identificador" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9][A-Za-z0-9._-]{2,59}"
+          },
+          "descricao" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=[\\s\\S]*\\S)[\\P{Cntrl}\\r\\n\\t]*"
+          },
+          "modeloBaseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "descricao", "identificador", "modeloBaseId" ]
+      },
+      "LinhaCriterio" : {
+        "type" : "object",
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "dimensao" : {
+            "type" : "string"
+          },
+          "pergunta" : {
+            "type" : "string"
+          },
+          "sim" : {
+            "type" : "string"
+          },
+          "nao" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ModeloBase" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "identificador" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ModeloDetalhe" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "identificador" : {
+            "type" : "string"
+          },
+          "descricao" : {
+            "type" : "string"
+          },
+          "global" : {
+            "type" : "boolean"
+          },
+          "base" : {
+            "$ref" : "#/components/schemas/ModeloBase"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RASCUNHO", "PUBLICADO" ]
+          },
+          "publicadoEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "criadoEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "atualizadoEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "arvore" : {
+            "$ref" : "#/components/schemas/TabelaDecisao"
+          }
+        }
+      },
+      "TabelaDecisao" : {
+        "type" : "object",
+        "properties" : {
+          "inicial" : {
+            "type" : "string"
+          },
+          "criterios" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LinhaCriterio"
+            }
+          }
+        }
+      },
+      "Problema" : {
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string",
+            "enum" : [ "INICIAL_INVALIDO", "CODIGO_REPETIDO", "TRANSICAO_AUSENTE", "TRANSICAO_REPETIDA", "TRANSICAO_INVALIDA", "DESTINO_INVALIDO", "CICLO", "NO_INALCANCAVEL" ]
+          },
+          "no" : {
+            "type" : "string"
+          },
+          "mensagem" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Validacao" : {
+        "type" : "object",
+        "properties" : {
+          "valido" : {
+            "type" : "boolean"
+          },
+          "problemas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Problema"
+            }
+          }
+        }
+      },
+      "PublicacaoRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "versao" ]
+      },
       "SolicitacaoRequisicao" : {
         "type" : "object",
         "properties" : {
@@ -1289,6 +1645,79 @@
         },
         "required" : [ "versao" ]
       },
+      "AlteracaoModeloRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "versao" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "identificador" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9][A-Za-z0-9._-]{2,59}"
+          },
+          "descricao" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=[\\s\\S]*\\S)[\\P{Cntrl}\\r\\n\\t]*"
+          },
+          "arvore" : {
+            "$ref" : "#/components/schemas/ArvoreRequisicao"
+          }
+        },
+        "required" : [ "versao" ]
+      },
+      "ArvoreRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "inicial" : {
+            "type" : "string",
+            "pattern" : "DC[1-9][0-9]{0,2}"
+          },
+          "criterios" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CriterioRequisicao"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "criterios" ]
+      },
+      "CriterioRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "codigo" : {
+            "type" : "string",
+            "pattern" : "DC[1-9][0-9]{0,2}"
+          },
+          "dimensao" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "pergunta" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "(?U)(?=.*\\S)\\P{Cntrl}*"
+          },
+          "sim" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "nao" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "codigo", "dimensao", "pergunta" ]
+      },
       "PaginaRespostaUsuarioResumo" : {
         "type" : "object",
         "properties" : {
@@ -1401,6 +1830,56 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/DependenciaResumo"
+            }
+          },
+          "pagina" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tamanho" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPaginas" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ModeloResumo" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "identificador" : {
+            "type" : "string"
+          },
+          "global" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RASCUNHO", "PUBLICADO" ]
+          },
+          "publicadoEm" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PaginaRespostaModeloResumo" : {
+        "type" : "object",
+        "properties" : {
+          "itens" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ModeloResumo"
             }
           },
           "pagina" : {

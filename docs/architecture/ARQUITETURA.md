@@ -1,6 +1,6 @@
 # Arquitetura
 
-Estado: incremento 3. Decisões em [docs/decisions](../decisions/).
+Estado: incremento 4. Decisões em [docs/decisions](../decisions/).
 
 ## Contêineres
 
@@ -23,10 +23,12 @@ flowchart TD
   identity --> shared
   inventory[inventory<br/>sistemas, tecnologias, dependências] --> audit
   inventory --> shared
+  decisionmodel[decisionmodel<br/>modelos e motor de decisão] --> audit
+  decisionmodel --> shared
   audit --> shared[shared<br/>erros, correlação, organização, paginação]
 ```
 
-`ArquiteturaTest` verifica: `shared` não conhece módulos; `inventory` não conhece `identity`; `domain` não depende de Spring; `web` não acessa persistência; não há ciclos.
+`ArquiteturaTest` verifica: `shared` não conhece módulos; `inventory` e `decisionmodel` não conhecem `identity`; `domain` não depende de Spring; o motor só usa a biblioteca padrão do Java; `web` não acessa persistência; não há ciclos.
 
 ## Sessão
 
@@ -82,6 +84,26 @@ Login e renovação bloqueiam a linha do usuário ao criar a sessão. Assim, uma
 - **Situação:** `sistema_situacao` é uma visão. Hoje devolve sempre `SEM_AVALIACAO`; as migrations das avaliações (I5) e da revisão (I6) a redefinem com a avaliação criada por último, segundo a [D5](../PLANO.md#9-decisões-da-dupla). Assim, `inventory` não depende de `assessment`, e o valor nunca fica desatualizado.
 - **Exclusão:** é lógica e bloqueia a linha do sistema. Criar vínculo bloqueia origem e destino em modo compartilhado. As duas operações se excluem, e nenhuma dependência aponta para sistema excluído. A recusa lista os dependentes. As dependências de que o excluído é a origem continuam gravadas e deixam de ser exibidas.
 - **Itens:** tecnologia e dependência só são alcançadas pela rota do próprio sistema. A auditoria registra o sistema, pois o item pode ser apagado.
+
+## Modelo e motor de decisão
+
+```mermaid
+flowchart LR
+  B[(modelo_decisao<br/>no_decisao<br/>transicao)] --> R[ModeloRepository]
+  R --> G[GrafoDecisao]
+  G --> V[ValidadorGrafo]
+  V -->|sem problemas| M[MotorDecisao]
+  Q[respostas] --> M
+  M --> C[CONCLUIDA<br/>estratégia e caminho]
+  M --> P[PENDENTE<br/>caminho e próximo critério]
+```
+
+- **A árvore é dado.** O motor não conhece nenhum critério: segue as transições a partir do nó inicial. É um grafo acíclico, e um nó pode ter várias entradas.
+- **Só o caminho conta.** Respostas de critérios fora dele não são lidas. DESCONHECIDO e ausência de resposta param a execução e nunca valem NÃO.
+- **Só modelo publicado executa.** `MotorDecisaoService` trata rascunho como inexistente, e o motor recusa grafo inválido.
+- **Edição em bloco.** O rascunho é enviado como tabela, um critério por linha, e a árvore é substituída por inteiro na mesma transação. A validação aponta todos os problemas de uma vez.
+- **Persistência com SQL.** O módulo usa `JdbcClient` em vez de JPA: o domínio não tem anotações, e nós e transições são lidos e gravados sempre em conjunto.
+- **Escopo e imutabilidade:** [ADR 0006](../decisions/0006-escopo-dos-modelos.md) e [ADR 0005](../decisions/0005-imutabilidade-no-banco.md).
 
 ## Requisição autenticada
 
