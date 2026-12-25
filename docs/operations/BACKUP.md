@@ -1,6 +1,16 @@
 # Backup e restauração
 
-Os scripts usam o Compose e são para shell POSIX. No Windows, use o Git Bash, na raiz do projeto.
+Os scripts usam `bash`, `gpg` e o Compose. Execute-os na raiz do projeto. No Windows, use o Git Bash, que já traz os dois primeiros. Decisões no [ADR 0011](../decisions/0011-backup-cifrado.md).
+
+## Preparar
+
+Defina no `.env` a senha que cifra os backups, com ao menos 20 caracteres:
+
+```sh
+CLOUDPATH_BACKUP_SENHA=...
+```
+
+**Guarde uma cópia dela em um cofre de senhas, fora desta máquina.** Sem ela, nenhum backup pode ser restaurado. As demais senhas do `.env` também não vão no backup.
 
 ## Fazer backup
 
@@ -8,19 +18,27 @@ Os scripts usam o Compose e são para shell POSIX. No Windows, use o Git Bash, n
 scripts/backup.sh            # grava em backups/, que não é versionado
 ```
 
-Pode ser feito com o sistema em uso. São gerados o arquivo `.dump` e o `.sha256`, que comprova a integridade.
+Pode ser feito com o sistema em uso. O script:
 
-O arquivo contém nomes, e-mails, hashes de senha e textos digitados. Guarde-o cifrado, com acesso restrito e fora da máquina do banco. Não há agendamento nem prazo de guarda definidos: cabem a quem operar o ambiente.
+1. cifra os dados à medida que saem do banco, sem gravá-los em claro;
+2. decifra e lê o arquivo inteiro, para confirmar que está íntegro;
+3. apaga da mesma pasta os backups com mais de 90 dias. Para um prazo menor, defina `CLOUDPATH_BACKUP_DIAS`.
 
-As senhas do `.env` não vão no backup. Guarde-as em um cofre de senhas.
+Só quem executou o script consegue ler o arquivo. Guarde uma cópia fora da máquina do banco, também com acesso restrito, e descarte-a no mesmo prazo: o script só apaga o que está na pasta dele.
+
+Não há agendamento. Em um ambiente com dados reais, programe uma execução diária. Exemplo para o `cron`:
+
+```
+0 4 * * * cd /caminho/do/cloudpath && scripts/backup.sh >> /var/log/cloudpath-backup.log 2>&1
+```
 
 ## Restaurar
 
-O script só aceita um banco vazio e nunca apaga o existente. Para restaurar ao lado do ambiente atual, use outro nome de projeto e outras portas em um `.env` à parte:
+O script confere o backup antes de tudo, só aceita um banco vazio e nunca apaga o existente. Para restaurar ao lado do ambiente atual, use outro nome de projeto e outras portas em um `.env` à parte, com a mesma `CLOUDPATH_BACKUP_SENHA`:
 
 ```sh
 export COMPOSE_PROJECT_NAME=cloudpath-restaurado COMPOSE_ENV_FILES=restauracao.env
-scripts/restaurar.sh backups/cloudpath-AAAAMMDDTHHMMSSZ.dump
+scripts/restaurar.sh backups/cloudpath-AAAAMMDDTHHMMSSZ.dump.gpg
 docker compose up -d --build --wait
 ```
 
@@ -28,14 +46,21 @@ Depois de restaurar:
 
 1. Entre com uma conta existente e abra uma avaliação concluída e seu relatório.
 2. Confira as contagens principais com o ambiente de origem, se ele ainda existir.
-3. Lembre que sessões, permissões e exclusões voltam ao estado do backup. Reaplique desativações de usuários feitas depois dele.
+3. Lembre que sessões, senhas, permissões e exclusões voltam ao estado do backup. Reaplique desativações de usuários feitas depois dele.
 4. A limpeza por retenção roda sozinha cerca de um minuto após a API iniciar, se já passou das 3h.
 
 A versão da aplicação deve ser igual ou posterior à do backup. As migrations que faltarem são aplicadas ao iniciar.
 
-## Ensaio realizado
+## Testar a restauração
 
-Em 2026-12-24, com dados sintéticos. Resultado em [RESULTADOS.md](../testing/RESULTADOS.md#incremento-7-2026-12-24).
+```sh
+scripts/ensaiar-restauracao.sh   # faz um backup, restaura em um banco à parte e compara com a origem
+scripts/testar-backup.sh         # prova que senha ausente, arquivo alterado e banco em uso são recusados
+```
+
+Os dois precisam do ambiente ativo, não o alteram e apagam só o que criaram. O primeiro compara estrutura, permissões e conteúdo; se alguém usar o sistema durante o ensaio, haverá diferença. Os dois rodam no CI a cada push. Em um ambiente com dados reais, faça o ensaio ao menos uma vez por mês e depois de mudar a versão do PostgreSQL.
+
+Execuções registradas em [RESULTADOS.md](../testing/RESULTADOS.md).
 
 ## Publicar atrás de HTTPS
 

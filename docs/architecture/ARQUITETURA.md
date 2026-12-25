@@ -87,6 +87,8 @@ sequenceDiagram
   A->>E: aviso de senha definida
 ```
 
+Quem está com a sessão aberta troca a senha em `POST /api/auth/senha/alterar`, informando a atual. A transação grava a senha, invalida links pendentes, revoga todas as sessões, audita e abre uma nova para quem trocou.
+
 Login e renovação bloqueiam a linha do usuário ao criar a sessão. Assim, uma troca de senha ou desativação simultânea nunca deixa sessão para trás.
 
 ## Inventário

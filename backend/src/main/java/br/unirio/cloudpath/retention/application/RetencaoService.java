@@ -4,6 +4,7 @@ import br.unirio.cloudpath.audit.AcaoAuditada;
 import br.unirio.cloudpath.audit.RegistroAuditoria;
 import br.unirio.cloudpath.retention.infrastructure.RetencaoRepository;
 import br.unirio.cloudpath.retention.infrastructure.RetencaoRepository.Prazos;
+import br.unirio.cloudpath.retention.infrastructure.RetencaoRepository.Removidos;
 import br.unirio.cloudpath.shared.tenant.ContextoOrganizacao;
 import java.time.Clock;
 import java.time.Instant;
@@ -16,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Limpeza diária por prazo de retenção (D10, ADR 0010). Cada organização tem a própria transação: a falha de uma não
+ * Limpeza diária por prazo de retenção (D10 e D15, ADR 0010). Cada organização tem a própria transação: a falha de uma não
  * desfaz nem impede a limpeza das outras.
  */
 @Service
@@ -64,10 +65,11 @@ public class RetencaoService {
         var sistemas = retencao.expurgarSistemas(antes(agora, config.sistemaExcluidoDias()));
         sistemas.forEach(id -> auditoria.registrar(AcaoAuditada.SISTEMA_EXPURGADO, null, "SISTEMA", id));
         int sessoes = retencao.expurgarSessoes(antes(agora, config.sessaoDias()));
+        int links = retencao.expurgarLinksSenha(antes(agora, config.linkSenhaDias()));
         int auditorias = retencao.expurgarAuditoria(antes(agora, config.auditoriaDias()));
-        retencao.registrarConclusao(dia, agora, prazos(), auditorias, sessoes, sistemas.size());
-        LOG.info("Limpeza da organização {}: {} registros de auditoria, {} sessões e {} sistemas",
-                organizacao, auditorias, sessoes, sistemas.size());
+        retencao.registrarConclusao(dia, agora, prazos(), new Removidos(auditorias, sessoes, sistemas.size(), links));
+        LOG.info("Limpeza da organização {}: {} registros de auditoria, {} sessões, {} sistemas e {} links de senha",
+                organizacao, auditorias, sessoes, sistemas.size(), links);
     }
 
     private void registrarFalha(UUID organizacao, LocalDate dia, Instant agora) {
@@ -86,7 +88,8 @@ public class RetencaoService {
     }
 
     private Prazos prazos() {
-        return new Prazos(config.auditoriaDias(), config.sessaoDias(), config.sistemaExcluidoDias());
+        return new Prazos(config.auditoriaDias(), config.sessaoDias(), config.sistemaExcluidoDias(),
+                config.linkSenhaDias());
     }
 
     private static Instant antes(Instant agora, int dias) {

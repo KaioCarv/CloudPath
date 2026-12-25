@@ -8,7 +8,7 @@
 | E2E | Playwright, axe | Fluxos reais em 1280 px e 375 px |
 | Segurança | Trivy, gitleaks, CodeQL, [ZAP](SEGURANCA_DINAMICA.md), [ASVS](ASVS.md) | Dependências, segredos, código, aplicação em execução |
 | Carga | [k6](CARGA.md) | RNF04 |
-| Restauração | [Scripts de backup](../operations/BACKUP.md) | RNF09 |
+| Restauração | [`testar-backup.sh` e `ensaiar-restauracao.sh`](../operations/BACKUP.md#testar-a-restauração), também no CI | RNF09 |
 | Usabilidade | [Avaliação heurística](AVALIACAO_HEURISTICA.md), Lighthouse | RNF06, RNF07 |
 
 ## Regras
@@ -21,6 +21,8 @@
 - Falha intermitente é investigada, não repetida até passar.
 
 ## Scanners locais
+
+Repita o Trivy para cada imagem listada por `docker compose config --images`. Prazos de correção no [ADR 0012](../decisions/0012-correcao-de-vulnerabilidades.md).
 
 Na raiz, em shell POSIX. No Git Bash, defina antes `MSYS_NO_PATHCONV=1` e use caminho no formato `C:/...`.
 

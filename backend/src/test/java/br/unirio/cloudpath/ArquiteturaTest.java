@@ -2,10 +2,13 @@ package br.unirio.cloudpath;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -105,6 +108,15 @@ class ArquiteturaTest {
         noClasses().that().resideInAPackage(RAIZ + ".decisionmodel..")
                 .should().dependOnClassesThat().resideInAnyPackage(RAIZ + ".identity..", RAIZ + ".inventory..")
                 .check(CLASSES);
+    }
+
+    /** No contrato OpenAPI, dois corpos com o mesmo nome simples viram um só, e uma das rotas fica descrita errada. */
+    @Test
+    void corposDaApiTemNomesUnicos() {
+        var repetidos = CLASSES.stream()
+                .filter(c -> c.getSimpleName().endsWith("Requisicao") || c.getSimpleName().endsWith("Resposta"))
+                .collect(Collectors.groupingBy(JavaClass::getSimpleName, Collectors.counting()));
+        assertThat(repetidos).isNotEmpty().allSatisfy((nome, total) -> assertThat(total).as(nome).isEqualTo(1));
     }
 
     @Test

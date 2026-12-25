@@ -65,7 +65,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Gera senhas descartáveis
         run: |
-          for nome in CLOUDPATH_DB_ADMIN_SENHA CLOUDPATH_DB_OWNER_SENHA CLOUDPATH_DB_APP_SENHA CLOUDPATH_SEED_SENHA; do
+          for nome in CLOUDPATH_DB_ADMIN_SENHA CLOUDPATH_DB_OWNER_SENHA CLOUDPATH_DB_APP_SENHA CLOUDPATH_SEED_SENHA CLOUDPATH_BACKUP_SENHA; do
             echo "$nome=$(openssl rand -hex 16)" >> .env
           done
       - run: docker compose up --build -d --wait
@@ -75,6 +75,11 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npm run e2e
+      # Depois do E2E, para que haja avaliações, revisões e sessões a restaurar.
+      - name: Backup cifrado e ensaio de restauração
+        run: |
+          scripts/testar-backup.sh
+          scripts/ensaiar-restauracao.sh
       # Imagem 2.17.1 fixada pelo resumo. Alerta fora de infra/zap/baseline.conf reprova.
       - name: Varredura dinâmica passiva (ZAP baseline)
         run: |
@@ -87,9 +92,10 @@ jobs:
         with:
           name: zap
           path: zap/relatorio.html
-      - name: Vulnerabilidades críticas nas imagens
+      # Crítica bloqueia a entrega, mesmo sem correção disponível (ADR 0012).
+      - name: Vulnerabilidades críticas em todas as imagens
         run: |
-          for imagem in cloudpath-backend cloudpath-frontend; do
+          for imagem in $(docker compose config --images); do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
               image --scanners vuln --severity CRITICAL --exit-code 1 "$imagem"
           done

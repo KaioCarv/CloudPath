@@ -14,7 +14,7 @@ Formato `application/problem+json` (RFC 9457):
 
 | Código | HTTP | Quando |
 |---|---|---|
-| `DADOS_INVALIDOS` | 400 | Validação de campos ou parâmetros. Traz `camposInvalidos` |
+| `DADOS_INVALIDOS` | 400 | Validação de campos ou parâmetros, inclusive senha atual incorreta. Traz `camposInvalidos` |
 | `REQUISICAO_INVALIDA` | 4xx | Corpo malformado, tipo incorreto, método ou mídia não aceitos |
 | `CREDENCIAIS_INVALIDAS` | 401 | Login recusado, por qualquer motivo |
 | `NAO_AUTENTICADO` | 401 | Sessão ausente, expirada ou revogada. O cliente pode tentar renovar |
@@ -39,7 +39,7 @@ Formato `application/problem+json` (RFC 9457):
 | `PRE_REQUISITO_PENDENTE` | 409 | Falta pré-requisito para aprovar a estratégia. Traz `pendencias`, os tipos que faltam |
 | `SISTEMA_EXCLUIDO` | 409 | O sistema da avaliação saiu do inventário |
 | `EMAIL_NAO_ENVIADO` | 503 | O servidor SMTP não aceitou o convite |
-| `MUITAS_TENTATIVAS` | 429 | Limite de login ou de pedidos de senha. Traz `Retry-After`, em segundos |
+| `MUITAS_TENTATIVAS` | 429 | Limite de login, de senha atual incorreta ou de pedidos de senha. Traz `Retry-After`, em segundos |
 | `ERRO_INTERNO` | 500 | Falha não prevista. Informe o `correlacaoId` |
 
 Toda resposta traz `X-Correlacao-Id`.

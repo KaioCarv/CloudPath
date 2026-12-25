@@ -47,6 +47,7 @@ class AutorizacaoRotasTest extends TesteDeApi {
 
     private static final Map<String, Set<Perfil>> PROTEGIDAS = Map.ofEntries(
             entry("GET /api/auth/me", TODOS),
+            entry("POST /api/auth/senha/alterar", TODOS),
             entry("GET /api/usuarios", ADMIN),
             entry("GET /api/usuarios/{id}", ADMIN),
             entry("POST /api/usuarios", ADMIN),
@@ -87,6 +88,8 @@ class AutorizacaoRotasTest extends TesteDeApi {
 
     /** Corpo válido, para que a recusa só possa vir da permissão ou do escopo. */
     private static final Map<String, String> CORPOS = Map.ofEntries(
+            entry("POST /api/auth/senha/alterar",
+                    "{\"senhaAtual\":\"" + Banco.SENHA + "\",\"senha\":\"girafa azul no telhado\"}"),
             entry("POST /api/usuarios", "{\"nome\":\"Nova\",\"email\":\"%s@exemplo.test\",\"perfis\":[\"ANALISTA\"]}"),
             entry("PATCH /api/usuarios/{id}", "{\"versao\":0,\"nome\":\"Outro nome\"}"),
             entry("POST /api/sistemas",
@@ -238,7 +241,12 @@ class AutorizacaoRotasTest extends TesteDeApi {
         if (perfil != null) {
             req.cookie(sessoes.get(perfil).acesso());
         }
-        return mvc.perform(req).andReturn().getResponse();
+        var resposta = mvc.perform(req).andReturn().getResponse();
+        if (perfil != null && sessao(resposta).acesso() != null) {
+            // A troca de senha substitui a sessão, que é a mesma para as rotas seguintes.
+            sessoes.put(perfil, sessao(resposta));
+        }
+        return resposta;
     }
 
     private static void verificar(MockHttpServletResponse resposta, int status, String codigo) throws Exception {

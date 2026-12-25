@@ -143,6 +143,13 @@ export const useSolicitarSenha = () =>
       requisitar('POST', '/api/auth/senha/solicitar', { corpo: dados }),
   });
 
+/** A API troca os cookies na resposta: a pessoa continua com a sessão aberta neste navegador. */
+export const useAlterarSenha = () =>
+  useMutation({
+    mutationFn: (dados: { senhaAtual: string; senha: string }) =>
+      requisitar('POST', '/api/auth/senha/alterar', { corpo: dados }),
+  });
+
 export function useDefinirSenha() {
   const cliente = useQueryClient();
   return useMutation({

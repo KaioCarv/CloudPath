@@ -306,16 +306,63 @@ Banco de origem com 17 tabelas e cerca de 80 mil linhas. Backup de 3,2 MB, em 2 
 ### Não verificado
 
 - **Avaliação heurística pelos autores**, exigida pelo RNF06. O roteiro está pronto.
-- **Pipeline no GitHub** com o ZAP: depende de push.
 - **Causa de uma demora de cerca de 8 s**, ocorrida uma vez no E2E e não reproduzida. Ver [carga](CARGA.md#limites-do-resultado).
 - Varredura ativa do ZAP depois das correções.
 - HTTPS real, com proxy e certificado. O HSTS foi conferido simulando o cabeçalho do proxy.
 - Restauração com volume de dados de produção e recuperação para um instante específico.
 - Leitor de tela e outros navegadores além do Chromium.
 
-### Depois do push: falhas no CI, 2026-12-24
+### Depois do push: CI no GitHub, 2026-12-24
+
+Duas execuções falharam antes de o pipeline passar:
 
 1. **Commit `5fd6787`, build do backend.** O Maven Central respondeu `429 Too Many Requests` ao baixar o Maven. Falha externa; o mesmo commit foi construído sem cache a partir de um clone limpo.
 2. **E2E, 47 de 48.** O axe apontou contraste insuficiente no botão "Registrar nova revisão", em 375 px. Depois da revisão, o botão muda de estilo com uma transição de cor, e a medição caiu no meio dela. Com a transição desacelerada, a falha ocorreu em 2 de 2 execuções. O verificador agora espera as animações terminarem: o mesmo caso passou, e um contraste ruim permanente, posto de propósito, continuou sendo detectado.
 
 Após a correção 2: `npm run e2e` com 48 testes e 0 falhas; o teste afetado, repetido 16 vezes, com 0 falhas; `npm run verificar` com 64 testes e 0 falhas.
+
+**Resultado final:** a [execução do commit `7a58a64`](https://github.com/KaioCarv/CloudPath/actions/runs/51683022662) passou nos sete jobs: backend, frontend, E2E, segredos e dependências, e CodeQL para Java, JavaScript e TypeScript, e workflows. O job de E2E inclui o ZAP baseline e a verificação de vulnerabilidades críticas nas imagens.
+
+## Fechamento do I7: decisões D14 a D18, 2026-12-24
+
+Mesmo ambiente, em stacks isoladas, com volumes próprios e dados sintéticos. Linha de base: 581 testes do backend, 64 do frontend e 48 do E2E.
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Backend | `./mvnw verify` | 602 testes, 0 falhas |
+| Frontend | `npm run verificar` | Formato, lint, tipos e build sem erros; 66 testes, 0 falhas |
+| E2E e axe | `npm run e2e` | 50 testes (25 em 1280 px e 25 em 375 px), 0 falhas |
+| Atualização de um banco do I7 | Retrato das tabelas antes e depois da `V8` e da troca da imagem do PostgreSQL | Nenhum dado alterado |
+| Limpeza agendada dos links, na aplicação em execução | 8 links vencidos há 39 dias e 8 vencidos há 30 min, plantados por SQL | Removeu os 8 primeiros, 4 por organização, e registrou; manteve os outros |
+| Proteções do backup | `scripts/testar-backup.sh`, no Git Bash e em Linux (Alpine) | 18 verificações, 0 falhas nos dois |
+| Ensaio de restauração | `scripts/ensaiar-restauracao.sh`, no Git Bash e em Linux (Alpine) | Estrutura, permissões e conteúdo idênticos nas 19 tabelas; 17 s no Git Bash |
+| Aplicação sobre o backup restaurado | Projeto novo do Compose | Subiu sem migration a aplicar, aceitou login e gerou o relatório das 8 avaliações concluídas |
+| Vulnerabilidades nas imagens | Trivy 0.77.0 | Banco, API e interface: nenhuma, de qualquer gravidade. Mailpit: 0 críticas, 3 altas. [Prazos](../architecture/SEGURANCA.md#vulnerabilidades-em-aberto) |
+| Dependências e configuração | Trivy 0.77.0, modo `fs`, HIGH e CRITICAL | 0 |
+| ZAP baseline | `zap-baseline.py` com `infra/zap/baseline.conf` | 0 alertas além dos já analisados |
+| Segredos | gitleaks 8.30.1, modo `dir` | Nenhum encontrado |
+| Workflow e scripts | actionlint 1.7.12 e ShellCheck | Sem erros; 2 avisos informativos do ShellCheck, sobre expansão adiada de propósito |
+| Log da API durante o E2E | Busca por e-mail, senha e link | Nenhuma ocorrência |
+| ASVS 5.0.0, nível 1 | [Checklist](ASVS.md) | 47 atendidos, 20 não se aplicam, 3 dependem da implantação, 0 pendentes |
+
+### Sabotagem controlada
+
+| Proteção removida em cópia temporária | Resultado |
+|---|---|
+| Conferência da senha atual, revogação das sessões, invalidação dos links, gravação condicionada à senha conferida | 7 falhas em `AlterarSenhaTest` |
+| Trigger e CHECK dos links, prazo mínimo, contagem a partir do vencimento, CHECK do registro da limpeza | 4 falhas em `EsquemaTest` e `RetencaoTest` |
+| Nomes únicos dos corpos da API | 1 falha em `ArquiteturaTest` |
+| Restauração que perde uma política de RLS e altera uma linha | O ensaio falhou e apontou as duas diferenças |
+
+### Defeitos encontrados e corrigidos
+
+1. **Vulnerabilidade crítica na imagem oficial do PostgreSQL** (CVE-2025-68121, no `gosu`). O CI só examinava as imagens do backend e do frontend. A imagem do projeto não tem mais o componente, e o CI examina todas ([ADR 0012](../decisions/0012-correcao-de-vulnerabilidades.md)).
+2. **Contrato OpenAPI descrevia errado a alteração de usuário.** Dois corpos com o mesmo nome viraram um só. Encontrado na revisão da diferença do contrato, antes de qualquer entrega. Um teste agora impede nomes repetidos.
+3. **`restaurar.sh` podia recriar o contêiner de um banco em uso** antes de recusá-lo, se a configuração tivesse mudado. Os dados não eram afetados. Encontrado ao rodar os scripts em Linux.
+
+### Não verificado
+
+- As novas etapas do CI no GitHub, que dependem do push.
+- Restrição de acesso aos backups no macOS.
+- Agendamento do backup, que cabe a quem operar o ambiente.
+- Seguem pendentes os itens do I7: avaliação heurística, leitor de tela e HTTPS real.

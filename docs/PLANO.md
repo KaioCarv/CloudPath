@@ -1,6 +1,6 @@
 # Plano de implementação do CloudPath
 
-- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores. I4 autorizado em 2026-12-24, com D1 aprovada. I5 autorizado em 2026-12-24, com D4 aprovada. I6 autorizado em 2026-12-24, com D3 e D6 aprovadas. I7 autorizado em 2026-12-24, com D10 definida pelos autores. O aceite do MVP cabe aos autores
+- **Estado:** APROVADO em 2026-12-22. I1 concluído, com D11 e D12 conforme recomendado. I2 autorizado em 2026-12-23, com D7 aprovada. I3 autorizado em 2026-12-23, com D5 aprovada e D13 definida pelos autores. I4 autorizado em 2026-12-24, com D1 aprovada. I5 autorizado em 2026-12-24, com D4 aprovada. I6 autorizado em 2026-12-24, com D3 e D6 aprovadas. I7 autorizado em 2026-12-24, com D10 definida pelos autores. D14 a D18, decididas na mesma data, encerraram as pendências do I7. O aceite do MVP cabe aos autores
 - **Data:** 2026-12-22
 - **Base:** PDF v0.3, Prompt Mestre e [ADR 0001](decisions/0001-dc6-rearchitect-refactor.md)
 - **Requisitos e testes:** [matriz de rastreabilidade](specification/RASTREABILIDADE.md)
@@ -35,7 +35,7 @@ O diretório contém apenas o PDF e o Prompt Mestre. Não há código, Git, `CLA
 | L9 | Não há definição de senha inicial nem de envio de e-mail | D7 |
 | L10 | Os estados da avaliação não estão enumerados | Seção 4.2 |
 | L11 | Não está dito se outro analista pode continuar uma avaliação. Se puder, quem respondeu sem ser autor poderia revisar, contornando RN11 | D4 |
-| L12 | Faltam rotas: usuário atual, CSRF, ativos (exclusão, tecnologias, dependências), detalhe e listas de avaliação, edição de modelo, auditoria | Seção 5 |
+| L12 | Faltam rotas: usuário atual, CSRF, ativos (exclusão, tecnologias, dependências), detalhe e listas de avaliação, edição de modelo, troca da própria senha | Seção 5. A consulta da auditoria saiu do MVP (D18) |
 | L13 | As restrições do PDF não cobrem alteração de respostas e recomendações, nem INSERT em conteúdo congelado | Triggers estendidos, como pede o Prompt Mestre |
 | L14 | O PDF não lista FK composta de avaliação para sistema | Adicionar, para impedir avaliação de ativo alheio |
 | L15 | RNF06 pede progresso, mas o caminho varia | Mostrar critérios respondidos e trilha, sem percentual |
@@ -43,7 +43,7 @@ O diretório contém apenas o PDF e o Prompt Mestre. Não há código, Git, `CLA
 | L17 | A matriz não cobre riscos, planos, dashboard, CSV e fontes de IA | D8. Até lá, acesso negado |
 | L18 | Participantes do estudo não são usuários, e nada diz como operam a ferramenta | D9 |
 | L19 | "Exportar (autorizado)" não define quem autoriza | D9 |
-| L20 | Prazos de retenção não definidos | D10, decidida ([ADR 0010](decisions/0010-retencao-e-limpeza.md)) |
+| L20 | Prazos de retenção não definidos | D10, D15 e D16, decididas ([ADR 0010](decisions/0010-retencao-e-limpeza.md), [ADR 0011](decisions/0011-backup-cifrado.md)) |
 | L21 | O PDF não define os valores de ambiente, criticidade e tipos, nem quais campos do ativo são obrigatórios | D13 |
 | L22 | Não está dito o que ocorre ao excluir um ativo do qual outros dependem | D13. A exclusão é recusada (409), com a lista dos dependentes |
 | L23 | `versao`, em `tecnologia_sistema`, colide com o controle de concorrência | Versão da tecnologia chama-se `versao_tecnologia`; `versao` é sempre o controle otimista |
@@ -114,8 +114,10 @@ O Prompt Mestre cita JUnit 5; o Spring Boot 4.2 usa JUnit 6, com a mesma API Jup
 | 0006 | Modelo de referência global e versões por organização (D1) | Modelos só globais: exigiriam um administrador da plataforma |
 | 0007 | Pré-requisitos de aprovação (D3) | |
 | 0008 | Versões da stack | |
-| 0009 | Senha por link de uso único (D7) | Senha provisória criada pelo administrador: seria conhecida por terceiro |
-| 0010 | Retenção e limpeza diária (D10) | `pg_cron` ou agendador externo: outro serviço para operar |
+| 0009 | Senha por link de uso único (D7) e troca autenticada (D14) | Senha provisória criada pelo administrador: seria conhecida por terceiro |
+| 0010 | Retenção e limpeza diária (D10, D15, D18) | `pg_cron` ou agendador externo: outro serviço para operar |
+| 0011 | Backup cifrado, com guarda de até 90 dias (D16) | Chave pública: melhor em produção, sem ganho no ambiente local |
+| 0012 | Prazos para corrigir vulnerabilidades (D17) | Ignorar achado sem uso aparente: viraria exceção permanente |
 
 **Cuidados com RLS (0003):**
 
@@ -196,6 +198,7 @@ Rotas do PDF mantidas, com estes complementos (L12):
 |---|---|---|
 | identity | `GET /api/auth/csrf` | Público |
 | identity | `GET /api/auth/me` | Autenticado |
+| identity | `POST /api/auth/senha/alterar`, com a senha atual (D14) | Autenticado, só a própria conta |
 | identity | `GET /api/usuarios/{id}` | Admin |
 | inventory | `DELETE /api/sistemas/{id}` (exclusão lógica) | Analista |
 | inventory | `GET`, `POST`, `PATCH`, `DELETE` em `/api/sistemas/{id}/tecnologias` e `/dependencias`. `?sentido=ENTRADA` lista quem depende do sistema | Leitura: admin, analista, gestor. Escrita: analista |
@@ -204,7 +207,8 @@ Rotas do PDF mantidas, com estes complementos (L12):
 | review | `GET /api/avaliacoes/{id}/revisoes`, com situação, pré-requisitos e histórico; `GET /api/avaliacoes/{id}/relatorio` | Admin, analista, gestor |
 | review | `POST /api/avaliacoes/{id}/pre-requisitos/plano-desativacao` e `/verificacao-dependencias` | Analista |
 | review | `POST /api/avaliacoes/{id}/pre-requisitos/analise-restricao` | Gestor, exceto o autor |
-| audit | `GET /api/auditoria` | Admin |
+
+A auditoria é gravada por todos os módulos, sem rota de consulta no MVP (D18).
 
 Padrões:
 
@@ -334,7 +338,7 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 - [x] Edição concorrente retorna 409.
 - [x] Fluxos por teclado e sem violações no axe, em 1280 px e 375 px.
 
-**Fora do I2:** troca de senha com a sessão aberta, informando a atual. O PDF não a prevê, e a recuperação por e-mail cobre o caso. Reavaliar no checklist ASVS do I7.
+**Fora do I2:** troca de senha com a sessão aberta, informando a atual. O PDF não a prevê, e a recuperação por e-mail cobre o caso. Reavaliado no I7: entrou no MVP com a D14.
 
 ### 8.3 Terceiro incremento (I3)
 
@@ -433,7 +437,7 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 - [x] Avaliações do I5 preservadas pela migration.
 - [x] Outra organização recebe 404 (T10). Fluxos sem violações no axe, em 1280 px e 375 px.
 
-**Fora do I6:** consulta da auditoria pela interface. A rota `GET /api/auditoria`, da seção 5, não consta do PDF nem foi atribuída a um incremento; a trilha é gravada desde o I1.
+**Fora do I6:** consulta da auditoria pela interface. A rota `GET /api/auditoria` não consta do PDF e saiu do MVP com a D18; a trilha é gravada desde o I1.
 
 ### 8.7 Sétimo incremento (I7)
 
@@ -452,21 +456,18 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 - [x] p95 de até 2 s com 20 usuários simultâneos (RNF04).
 - [x] Nenhum alerta alto ou médio no ZAP (RNF13).
 - [x] Backup restaurado em banco novo, com dados iguais e a aplicação funcionando sobre ele (RNF09).
-- [x] Checklist ASVS do nível 1 preenchido, com três pendências que exigem decisão.
+- [x] Checklist ASVS do nível 1 preenchido, sem pendências após a D14 e a D17.
 - [ ] Avaliação heurística pelos autores (RNF06).
-- [ ] Execução do pipeline com o ZAP no GitHub, após o push (RNF14).
+- [x] [Execução do pipeline](https://github.com/KaioCarv/CloudPath/actions/runs/51683022662) com o ZAP no GitHub (RNF14).
 
-**Fora do I7:** `GET /api/auditoria` (seção 5), que não consta do PDF e segue sem incremento; troca de senha com a sessão aberta, que é pendência do ASVS 6.2.3.
+**Fechamento do I7.** As cinco pendências levadas aos autores foram decididas em 2026-12-24 (D14 a D18, seção 9) e implementadas:
 
-**Pendências para os autores**
-
-| Assunto | Proposta |
-|---|---|
-| ASVS 6.2.3: troca de senha com a senha atual | Aceitar como exceção no MVP, pois o link por e-mail cobre o caso, ou autorizar a tela |
-| ASVS 15.1.1: prazo para corrigir dependência vulnerável | Crítica, antes da próxima entrega; alta, 30 dias; demais, 90 dias |
-| Links de senha vencidos | Apagar 30 dias após o vencimento, na mesma rotina |
-| Guarda dos backups | Até 90 dias, para que dados apagados não permaneçam indefinidamente neles |
-| `GET /api/auditoria` | Retirar do MVP ou definir o incremento |
+- [x] Troca de senha em "Minha conta", com a senha atual; recuperação por e-mail mantida.
+- [x] Links de senha sem valor desde o uso ou o vencimento, guardados só como hash e apagados 30 dias depois de vencer: migration `V8`.
+- [x] Backup cifrado, com acesso restrito e descarte após 90 dias; restauração ensaiada por script.
+- [x] Vulnerabilidade crítica bloqueia a entrega, em todas as imagens. A do PostgreSQL foi substituída por esse motivo.
+- [x] `GET /api/auditoria` fora do MVP; trilha e retenção mantidas.
+- [ ] Execução do CI no GitHub com as novas etapas.
 
 ## 9. Decisões da dupla
 
@@ -482,6 +483,11 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 | **D3** | Aprovação com RN06 e RN07 | **Aprovada em 2026-12-24.** Ver abaixo ([ADR 0007](decisions/0007-pre-requisitos-de-aprovacao.md)) | Decidida |
 | **D6** | Formato do relatório | **Aprovada em 2026-12-24:** página imprimível, salva em PDF pelo navegador, além do JSON | Decidida |
 | **D10** | Retenção de auditoria, sessões e ativos excluídos | **Definida pelos autores em 2026-12-24:** 365 dias para auditoria, 30 para sessões expiradas ou revogadas e 90 para sistemas excluídos sem avaliação. Sistema com avaliação permanece arquivado ([ADR 0010](decisions/0010-retencao-e-limpeza.md)) | Decidida |
+| **D14** | Troca de senha com a sessão aberta | **Decidida pelos autores em 2026-12-24:** troca com a senha atual e também recuperação por e-mail ([ADR 0009](decisions/0009-senha-por-link-de-uso-unico.md)) | Decidida |
+| **D15** | Links de senha | **Decidida pelos autores em 2026-12-24:** invalidados imediatamente após uso ou vencimento, armazenados só como hash e apagados 30 dias após vencer (ADRs [0009](decisions/0009-senha-por-link-de-uso-unico.md) e [0010](decisions/0010-retencao-e-limpeza.md)) | Decidida |
+| **D16** | Backups | **Decidida pelos autores em 2026-12-24:** cifrados, com acesso restrito, guarda de até 90 dias e testes de restauração ([ADR 0011](decisions/0011-backup-cifrado.md)) | Decidida |
+| **D17** | Vulnerabilidades em dependências | **Decidida pelos autores em 2026-12-24:** crítica bloqueia a entrega; alta, 30 dias; demais, 90 dias ([ADR 0012](decisions/0012-correcao-de-vulnerabilidades.md)) | Decidida |
+| **D18** | Consulta da auditoria | **Decidida pelos autores em 2026-12-24:** auditoria obrigatória no MVP, com retenção de 365 dias, sem rota de consulta ([ADR 0010](decisions/0010-retencao-e-limpeza.md)) | Decidida |
 | D8 | Permissões da V2 e da V3 | Definir por função; negar até lá | Antes da V2 |
 | D9 | Operação do estudo e autorização da exportação | Definir no protocolo | Antes da V2 |
 | D2 | IA: fornecedor, custo, envio de dados e direitos de uso | Adiar | Antes da V3 |

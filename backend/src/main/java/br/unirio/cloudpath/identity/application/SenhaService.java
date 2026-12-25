@@ -2,15 +2,18 @@ package br.unirio.cloudpath.identity.application;
 
 import br.unirio.cloudpath.audit.AcaoAuditada;
 import br.unirio.cloudpath.audit.RegistroAuditoria;
+import br.unirio.cloudpath.identity.application.AutenticacaoService.Tokens;
 import br.unirio.cloudpath.identity.application.Limitador.Limite;
 import br.unirio.cloudpath.identity.domain.FinalidadeLink;
 import br.unirio.cloudpath.identity.domain.TokenOpaco;
 import br.unirio.cloudpath.identity.infrastructure.ContaRepository;
 import br.unirio.cloudpath.identity.infrastructure.EmailsDeConta;
 import br.unirio.cloudpath.identity.infrastructure.SessaoRepository;
+import br.unirio.cloudpath.shared.seguranca.UsuarioAutenticado;
 import br.unirio.cloudpath.shared.tenant.ContextoOrganizacao;
 import br.unirio.cloudpath.shared.web.ApiException;
 import br.unirio.cloudpath.shared.web.CodigoErro;
+import br.unirio.cloudpath.shared.web.DadosInvalidosException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,7 +32,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Definição de senha por link de uso único (RF23, ADR 0009). */
+/** Definição de senha por link de uso único e troca com a sessão aberta (RF23, ADR 0009). */
 @Service
 public class SenhaService {
 
@@ -37,6 +40,7 @@ public class SenhaService {
 
     private final ContaRepository contas;
     private final SessaoRepository sessoes;
+    private final AutenticacaoService autenticacao;
     private final EmailsDeConta emails;
     private final PoliticaSenha politica;
     private final PasswordEncoder codificador;
@@ -51,6 +55,7 @@ public class SenhaService {
     SenhaService(
             ContaRepository contas,
             SessaoRepository sessoes,
+            AutenticacaoService autenticacao,
             EmailsDeConta emails,
             PoliticaSenha politica,
             PasswordEncoder codificador,
@@ -62,6 +67,7 @@ public class SenhaService {
             Clock relogio) {
         this.contas = contas;
         this.sessoes = sessoes;
+        this.autenticacao = autenticacao;
         this.emails = emails;
         this.politica = politica;
         this.codificador = codificador;
@@ -134,6 +140,43 @@ public class SenhaService {
         }));
         limitadorLogin.liberar(link.email(), origem);
         emSegundoPlano(() -> emails.senhaDefinida(link.email()));
+    }
+
+    /**
+     * Troca a senha de quem está com a sessão aberta. A senha atual é exigida porque a sessão, sozinha, pode estar em
+     * um navegador esquecido aberto. Encerra todas as sessões e devolve uma nova, só para quem trocou.
+     */
+    public Tokens alterar(UsuarioAutenticado usuario, String senhaAtual, String nova, String origem) {
+        // Mesmos contadores do login: esta rota não pode oferecer tentativas a mais para adivinhar a senha.
+        var tentativa = limitadorLogin.iniciar(usuario.email(), origem);
+        String hashAtual = sessoes.buscarCredencial(usuario.email())
+                .filter(c -> c.habilitado() && c.usuarioId().equals(usuario.id()))
+                .map(c -> c.senhaHash())
+                .orElseThrow(() -> new ApiException(CodigoErro.NAO_AUTENTICADO));
+        if (!codificador.matches(senhaAtual, hashAtual)) {
+            transacao.executeWithoutResult(s -> auditoria.registrar(
+                    AcaoAuditada.ALTERACAO_DE_SENHA_RECUSADA, usuario.id(), "USUARIO", usuario.id()));
+            throw new DadosInvalidosException("senhaAtual", "está incorreta");
+        }
+        tentativa.sucesso();
+        if (nova.equals(senhaAtual)) {
+            throw new DadosInvalidosException("senha", "deve ser diferente da atual");
+        }
+        politica.exigir(nova, usuario.email());
+        String hash = codificador.encode(nova);
+
+        Tokens tokens = transacao.execute(s -> {
+            Instant agora = relogio.instant();
+            if (!contas.trocarSenha(usuario.id(), hashAtual, hash, agora)) {
+                throw new ApiException(CodigoErro.NAO_AUTENTICADO);
+            }
+            contas.invalidarLinks(usuario.id(), agora);
+            sessoes.revogarDoUsuario(usuario.id(), agora);
+            auditoria.registrar(AcaoAuditada.SENHA_ALTERADA, usuario.id(), "USUARIO", usuario.id());
+            return autenticacao.iniciarFamilia(usuario.organizacaoId(), usuario.id(), UUID.randomUUID(), agora);
+        });
+        emSegundoPlano(() -> emails.senhaAlterada(usuario.email()));
+        return tokens;
     }
 
     void emSegundoPlano(Runnable tarefa) {

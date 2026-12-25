@@ -1,6 +1,6 @@
 # Segurança
 
-Estado: incremento 7. Ver também o [checklist ASVS](../testing/ASVS.md) e a [varredura com o ZAP](../testing/SEGURANCA_DINAMICA.md).
+Estado: incremento 7, com as decisões D14 a D18. Ver também o [checklist ASVS](../testing/ASVS.md) e a [varredura com o ZAP](../testing/SEGURANCA_DINAMICA.md).
 
 | Ameaça | Controle | Evidência |
 |---|---|---|
@@ -22,9 +22,11 @@ Estado: incremento 7. Ver também o [checklist ASVS](../testing/ASVS.md) e a [va
 | Descoberta de contas no login | Mesma resposta e mesmo cálculo de hash | `recusasSaoIndistinguiveis` (conteúdo; o tempo não foi medido) |
 | Descoberta de contas na recuperação | 202 antes de consultar a conta; mesmo limite para todos | `RF23_respostaIdentica...`, `RNF01_limiteDePedidos...` (conteúdo; o tempo não foi medido) |
 | Uso indevido do link de senha | 256 bits, só hash no banco, uso único atômico, 30 min ou 24 h, um vigente por pessoa | `SenhaTest`, `EsquemaTest` |
+| Link de senha usado, substituído ou vencido voltar a valer | Verificação a cada uso; trigger e CHECK no banco; exclusão 30 dias após vencer | `RF23_linkEncerradoNaoVolta...`, `D15_linkDeSenha...` |
+| Troca de senha em um navegador esquecido aberto | Exige a senha atual, com o mesmo limite de falhas do login; aviso por e-mail | `AlterarSenhaTest` |
 | Link apontando para site falso | Endereço fixo na configuração, sem usar `Host` | `linkUsaOEnderecoConfigurado...` |
 | Senha previsível | 12 a 128 caracteres, lista das 5.000 mais comuns, sem nome do e-mail ou do produto | `PoliticaSenhaTest` |
-| Sessão que sobrevive à troca de senha ou à desativação | Revogação na mesma transação, com bloqueio da linha do usuário | `loginComSenhaTrocada...`, `RF23_desativacao...` |
+| Sessão que sobrevive à troca de senha ou à desativação | Revogação na mesma transação, com bloqueio da linha do usuário | `loginComSenhaTrocada...`, `RF23_desativacao...`, `RF23_trocaASenhaMantem...` |
 | Organização sem administrador | Contagem serializada por organização | `administradoresNaoSeDesativam...` |
 | Tomada de conta por administrador | Não vê nem define senha; não gera link para quem já tem senha; troca de e-mail é auditada e avisada ao endereço anterior | `GestaoUsuariosTest` |
 | Roubo de token | `HttpOnly`, `Secure`, `Strict`, prefixo `__Secure-`; só hash no banco; detecção de reuso após 10 s | `AutenticacaoTest` |
@@ -34,7 +36,20 @@ Estado: incremento 7. Ver também o [checklist ASVS](../testing/ASVS.md) e a [va
 | Alteração da auditoria | Triggers e privilégio. Só a limpeza apaga, e nunca registro com menos de 30 dias | `auditoriaAceitaSomenteInsercao`, `D10_auditoriaSoSaiPelaLimpeza...` |
 | Limpeza apagar demais, por configuração errada ou em outra organização | Prazos mínimos na API e no banco; RLS | `D10_bancoRecusaPrazo...`, `T10_limpezaNaoAlcanca...` |
 | Vazamento em erro ou log | RFC 9457 sem detalhes; auditoria só com identificadores | `SegurancaWebTest`, `TratadorErrosTest` |
-| Dependência vulnerável | Trivy, CodeQL, gitleaks e Dependabot | `RESULTADOS.md` |
+| Dependência vulnerável | Crítica bloqueia a entrega; demais têm prazo ([ADR 0012](../decisions/0012-correcao-de-vulnerabilidades.md)). Trivy em todas as imagens, CodeQL e Dependabot | CI, `RESULTADOS.md` |
+| Leitura de um backup copiado | Cifra com AES-256; arquivo acessível só a quem o criou; descarte após 90 dias ([ADR 0011](../decisions/0011-backup-cifrado.md)) | `scripts/testar-backup.sh` |
+| Backup que não restaura | Leitura completa ao criar; ensaio que compara o banco restaurado com a origem | `scripts/ensaiar-restauracao.sh` |
+
+## Vulnerabilidades em aberto
+
+Prazos do [ADR 0012](../decisions/0012-correcao-de-vulnerabilidades.md). Nenhuma crítica. As imagens do banco, da API e da interface não têm nenhuma conhecida em 2026-12-24.
+
+| Componente | Vulnerabilidade | Detectada em | Corrigir até |
+|---|---|---|---|
+| Mailpit 1.35.1, só no ambiente local | CVE-2026-124747, alta, no `wget` do BusyBox | 2026-12-23 | 2027-01-22 |
+| Mailpit 1.35.1, só no ambiente local | CVE-2026-38753 e CVE-2026-38755, médias, e CVE-2025-60876, baixa, no BusyBox | 2026-12-24 | 2027-03-24 |
+
+O Mailpit roda sem root, em memória, e não executa o `wget`. A versão 1.35.1 era a mais recente em 2026-12-24. Se não houver outra até o prazo, a correção é atualizar os pacotes em uma imagem derivada, como foi feito com o PostgreSQL.
 
 ## Riscos conhecidos
 
@@ -42,12 +57,12 @@ Estado: incremento 7. Ver também o [checklist ASVS](../testing/ASVS.md) e a [va
 - **Troca de e-mail pelo administrador:** quem troca o e-mail de alguém por um que controla pode pedir a redefinição. O controle é detectivo: auditoria e aviso ao endereço anterior.
 - **E-mail único global:** ao cadastrar, o administrador recebe 409 se o e-mail existir em outra organização. Decorre de L8, do plano.
 - **Logins simultâneos:** a tentativa é reservada antes de conferir a senha. Mais de 5 logins corretos ao mesmo tempo, com a mesma conta e origem, recebem 429.
-- **Mailpit 1.35.1:** a imagem traz a CVE-2026-124747 (HIGH, `wget` do BusyBox), sem correção na versão mais recente da imagem. É usada só no ambiente local, sem root, e o `wget` não é executado. Reavaliada no I7, em 2026-12-24: 1.35.1 continua sendo a versão mais recente.
 - **Texto livre no inventário, nas avaliações e nas revisões:** descrição, justificativa, evidência, restrição, parecer e motivo podem receber dado sensível por engano, e em avaliação concluída, pré-requisito e revisão o texto não pode mais ser apagado. As telas orientam a não incluir senhas, código-fonte ou dados pessoais; não há detecção automática.
 - **Validade científica de versões da organização:** o sistema valida a estrutura da árvore, não o conteúdo. Uma versão própria não tem o respaldo do artigo; por isso a tela mostra a origem, a base e a descrição.
 - **Relatório fora do sistema:** o PDF e o JSON trazem os nomes de quem avaliou e revisou e os textos digitados, sem e-mail. Depois de baixados, o acesso deixa de ser controlado pelo CloudPath.
-- **Backups:** contêm dados pessoais e hashes de senha, e guardam o que a limpeza já apagou. O prazo de guarda não foi definido. Ver [backup](../operations/BACKUP.md).
-- **Links de senha vencidos** não entram na limpeza, pois a D10 não os cita. Ficam só como hash, sem valor de acesso.
+- **Senha dos backups:** fica no `.env`, na mesma máquina do banco. A cifra protege as cópias levadas para outro lugar, não um invasor que já controle essa máquina. Perder a senha é perder os backups.
+- **Descarte dos backups:** só ocorre quando o script roda, e só na pasta dele. Ver [backup](../operations/BACKUP.md).
+- **Auditoria sem tela:** a trilha é gravada e guardada por 365 dias, mas a consulta exige acesso ao banco (D18).
 - **Limite em memória:** reiniciar a API zera as contagens.
 - **Bloqueio de e-mail inexistente** vai para o log, sem auditoria, pois não há organização a que associar.
 - **Credencial do dono do banco** fica no ambiente da API, para o Flyway. Em produção, as migrations devem rodar à parte.

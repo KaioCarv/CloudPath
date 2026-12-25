@@ -919,6 +919,28 @@
         }
       }
     },
+    "/api/auth/senha/alterar" : {
+      "post" : {
+        "tags" : [ "Senha" ],
+        "summary" : "Troca a própria senha, com a atual. Encerra as outras sessões e renova os cookies desta. 429 após excesso de falhas, somadas às do login",
+        "operationId" : "alterarSenha",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TrocaSenhaRequisicao"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/auth/refresh" : {
       "post" : {
         "tags" : [ "Autenticação" ],
@@ -2489,6 +2511,22 @@
           }
         },
         "required" : [ "senha", "token" ]
+      },
+      "TrocaSenhaRequisicao" : {
+        "type" : "object",
+        "properties" : {
+          "senhaAtual" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "senha" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 12
+          }
+        },
+        "required" : [ "senha", "senhaAtual" ]
       },
       "LoginRequisicao" : {
         "type" : "object",

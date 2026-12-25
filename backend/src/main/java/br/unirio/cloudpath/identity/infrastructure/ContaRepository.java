@@ -89,6 +89,15 @@ public class ContaRepository {
                 .update() == 1;
     }
 
+    /** Falso também se a senha mudou depois de conferida, para não desfazer a troca de outra pessoa ou aba. */
+    public boolean trocarSenha(UUID usuarioId, String hashConferido, String hash, Instant agora) {
+        return jdbc.sql("""
+                update usuario set senha_hash = ?, atualizado_em = ? where id = ? and ativo and senha_hash = ?
+                """)
+                .params(hash, Timestamp.from(agora), usuarioId, hashConferido)
+                .update() == 1;
+    }
+
     private static LinkSenha mapear(ResultSet rs, int linha) throws SQLException {
         return new LinkSenha(
                 rs.getObject("token_id", UUID.class),

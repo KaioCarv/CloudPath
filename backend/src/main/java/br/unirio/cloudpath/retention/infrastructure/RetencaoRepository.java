@@ -10,12 +10,15 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Apaga somente por meio das funções da migration V7. Exceto {@link #organizacoes()}, exige organização definida. */
+/** Apaga somente por meio das funções das migrations V7 e V8. Exceto {@link #organizacoes()}, exige organização definida. */
 @Repository
 public class RetencaoRepository {
 
     /** Prazos aplicados, em dias. */
-    public record Prazos(int auditoria, int sessao, int sistema) {}
+    public record Prazos(int auditoria, int sessao, int sistema, int linkSenha) {}
+
+    /** Quantidades apagadas em uma limpeza. */
+    public record Removidos(int auditorias, int sessoes, int sistemas, int linksSenha) {}
 
     private final JdbcClient jdbc;
 
@@ -50,27 +53,32 @@ public class RetencaoRepository {
         return jdbc.sql("select expurgar_sistemas(?)").param(Timestamp.from(antes)).query(UUID.class).list();
     }
 
-    public void registrarConclusao(
-            LocalDate dia, Instant agora, Prazos prazos, int auditorias, int sessoes, int sistemas) {
-        inserir(dia, "CONCLUIDA", agora, prazos, auditorias, sessoes, sistemas);
+    public int expurgarLinksSenha(Instant antes) {
+        return jdbc.sql("select expurgar_links_senha(?)").param(Timestamp.from(antes)).query(Integer.class).single();
+    }
+
+    public void registrarConclusao(LocalDate dia, Instant agora, Prazos prazos, Removidos r) {
+        inserir(dia, "CONCLUIDA", agora, prazos, r.auditorias(), r.sessoes(), r.sistemas(), r.linksSenha());
     }
 
     /** Só a primeira falha do dia é gravada; as demais ficam no log. */
     public void registrarFalha(LocalDate dia, Instant agora, Prazos prazos) {
-        inserir(dia, "FALHA", agora, prazos, null, null, null);
+        inserir(dia, "FALHA", agora, prazos, null, null, null, null);
     }
 
     private void inserir(LocalDate dia, String situacao, Instant agora, Prazos prazos, Integer auditorias,
-            Integer sessoes, Integer sistemas) {
+            Integer sessoes, Integer sistemas, Integer linksSenha) {
         jdbc.sql("""
                 insert into execucao_retencao
                     (organizacao_id, dia, situacao, executada_em, auditoria_dias, sessao_dias, sistema_dias,
-                     auditorias_removidas, sessoes_removidas, sistemas_removidos)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     link_senha_dias, auditorias_removidas, sessoes_removidas, sistemas_removidos,
+                     links_senha_removidos)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 on conflict on constraint execucao_retencao_dia_uk do nothing
                 """)
                 .params(Arrays.asList(ContextoOrganizacao.obrigatoria(), dia, situacao, Timestamp.from(agora),
-                        prazos.auditoria(), prazos.sessao(), prazos.sistema(), auditorias, sessoes, sistemas))
+                        prazos.auditoria(), prazos.sessao(), prazos.sistema(), prazos.linkSenha(), auditorias, sessoes, sistemas,
+                        linksSenha))
                 .update();
     }
 }

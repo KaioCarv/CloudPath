@@ -181,6 +181,50 @@ test('definir senha valida tamanho, confirmação e recusa do servidor no campo'
   await waitFor(() => expect(senha).toHaveAccessibleDescription(/É muito comum. Escolha outra\.$/));
 });
 
+async function preencherTroca(atual: string, nova: string, confirmacao = nova) {
+  const campos = { 'Senha atual': atual, 'Nova senha': nova, 'Repita a nova senha': confirmacao };
+  for (const [rotulo, valor] of Object.entries(campos)) {
+    const campo = await screen.findByLabelText(rotulo);
+    await userEvent.clear(campo);
+    if (valor) await userEvent.type(campo, valor);
+  }
+  await userEvent.click(screen.getByRole('button', { name: 'Alterar senha' }));
+}
+
+test('alterar senha envia a atual e a nova, avisa e limpa os campos', async () => {
+  const chamadas = simularApi({ ...admin, 'POST /api/auth/senha/alterar': vazio });
+  abrir('/conta');
+  await preencherTroca('', 'curta', 'diferente');
+  const atual = screen.getByLabelText('Senha atual');
+  await waitFor(() => expect(atual).toHaveAccessibleDescription('Informe a senha atual.'));
+  expect(chamadas.some((c) => c.rota.startsWith('POST'))).toBe(false);
+
+  await preencherTroca('senha de hoje', 'girafa azul no telhado');
+  expect(await screen.findByRole('status')).toHaveTextContent('Senha alterada.');
+  expect(chamadas.find((c) => c.rota.startsWith('POST'))?.corpo).toEqual({
+    senhaAtual: 'senha de hoje',
+    senha: 'girafa azul no telhado',
+  });
+  for (const rotulo of ['Senha atual', 'Nova senha', 'Repita a nova senha']) {
+    expect(screen.getByLabelText(rotulo)).toHaveValue('');
+  }
+  expect(atual).toHaveAttribute('autocomplete', 'current-password');
+});
+
+test('alterar senha mostra a recusa no campo certo e a espera por excesso de tentativas', async () => {
+  let resposta = campoInvalido('senhaAtual', 'está incorreta');
+  simularApi({ ...admin, 'POST /api/auth/senha/alterar': () => resposta() });
+  abrir('/conta');
+  await preencherTroca('errada', 'girafa azul no telhado');
+  const atual = await screen.findByLabelText('Senha atual');
+  await waitFor(() => expect(atual).toHaveAccessibleDescription('Está incorreta.'));
+  expect(atual).toHaveFocus();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  resposta = () => problema(429, 'MUITAS_TENTATIVAS', 'x', { 'Retry-After': '120' });
+  await preencherTroca('errada', 'girafa azul no telhado');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Tente novamente em 2 minutos.');
+});
+
 test('link ausente ou recusado oferece pedir outro', async () => {
   simularApi({ 'POST /api/auth/senha/redefinir': () => problema(400, 'LINK_INVALIDO') });
   const router = abrir('/definir-senha');

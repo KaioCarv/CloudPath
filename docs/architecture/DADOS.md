@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Estado: incremento 7, migrations `V1` a `V7`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
+Estado: incremento 7, migrations `V1` a `V8`. O modelo completo do MVP está no [plano](../PLANO.md#4-modelo-de-dados).
 
 ```mermaid
 erDiagram
@@ -204,8 +204,8 @@ erDiagram
     date dia UK "com organização e situação"
     varchar situacao "CONCLUIDA ou FALHA"
     timestamptz executada_em
-    integer auditoria_dias "prazo aplicado; idem para sessão e sistema"
-    integer auditorias_removidas "nulo na falha; idem para sessão e sistema"
+    integer auditoria_dias "prazo aplicado; idem para sessão, sistema e link de senha"
+    integer auditorias_removidas "nulo na falha; idem para sessão, sistema e link de senha"
   }
 ```
 
@@ -217,6 +217,7 @@ erDiagram
 | Vínculo entre tabelas | FK composta com `organizacao_id` |
 | Leitura antes do login | `auth_buscar_credencial`, `auth_buscar_sessao` e `auth_buscar_token_senha`, com uma linha no máximo |
 | Um link de senha vigente por pessoa | Índice único parcial em `token_redefinicao` |
+| Link de senha encerrado não volta a valer; vencido não é usado (D15) | Trigger e CHECK em `token_redefinicao` |
 | Dependência só na mesma organização (RN09) | FKs compostas de origem e destino |
 | Um único destino, diferente da origem | CHECK em `dependencia` |
 | Valores e obrigatoriedade (D13) | `not null` e CHECK em `sistema`, `tecnologia_sistema` e `dependencia` |
@@ -237,10 +238,12 @@ erDiagram
 | Revisões e pré-requisitos só de inserção | Triggers, que valem também para o dono e para TRUNCATE, e ausência de permissão |
 | Revisões simultâneas não se sobrepõem | UNIQUE de recomendação e número |
 | Auditoria sem alteração | Triggers, que valem também para o dono, e ausência de permissão. A exclusão só ocorre pela limpeza e nunca de registro com menos de 30 dias |
-| Limpeza por retenção só na organização definida, com prazo mínimo (D10) | Funções `expurgar_auditoria`, `expurgar_sessoes` e `expurgar_sistemas`, sujeitas ao RLS ([ADR 0010](../decisions/0010-retencao-e-limpeza.md)) |
+| Limpeza por retenção só na organização definida, com prazo mínimo (D10, D15) | Funções `expurgar_auditoria`, `expurgar_sessoes`, `expurgar_sistemas` e `expurgar_links_senha`, sujeitas ao RLS ([ADR 0010](../decisions/0010-retencao-e-limpeza.md)) |
 | Sistema com avaliação nunca é apagado | Condição em `expurgar_sistemas` e FK de `avaliacao` |
 | Registro da limpeza único por dia e só de inserção | UNIQUE e trigger em `execucao_retencao` |
 | Privilégio mínimo | `cloudpath_app` só lê organizações. Cria usuário sem senha, não o apaga nem o muda de organização. Em `sessao` e `token_redefinicao`, altera apenas uso e revogação. Não apaga sistemas nem muda o sistema de uma tecnologia ou a origem de uma dependência. Não apaga modelos nem muda a organização ou a base deles. Não apaga avaliações, respostas ou recomendações nem muda sistema, modelo ou autor de uma avaliação |
+
+As linhas de `execucao_retencao` anteriores à `V8` não têm os valores de link de senha.
 
 A busca por nome usa a extensão `unaccent`, incluída na imagem do PostgreSQL.
 

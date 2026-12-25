@@ -6,13 +6,13 @@ O CloudPath recomenda uma estratégia por meio de uma árvore de decisão determ
 
 ## Estado atual
 
-**MVP implementado (7 de 7 incrementos), aguardando o aceite dos autores.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, senha por link de uso único, inventário de sistemas com tecnologias e dependências, modelos de decisão versionados, avaliação com questionário adaptativo, recomendação, revisão do gestor, comparação entre avaliações, relatório, auditoria e limpeza diária por prazo de retenção. **Falta** a avaliação heurística, que cabe aos autores, e há [pendências para decidir](docs/PLANO.md#87-sétimo-incremento-i7). Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
+**MVP implementado (7 de 7 incrementos), aguardando o aceite dos autores.** Funciona: login, sessão, perfis, isolamento entre organizações, gestão de usuários, recuperação de senha por e-mail e troca na própria conta, inventário de sistemas com tecnologias e dependências, modelos de decisão versionados, avaliação com questionário adaptativo, recomendação, revisão do gestor, comparação entre avaliações, relatório, auditoria, limpeza diária por prazo de retenção e backup cifrado. **Falta** a avaliação heurística, que cabe aos autores. Veja o [plano](docs/PLANO.md) e a [matriz de requisitos](docs/specification/RASTREABILIDADE.md).
 
 ## Executar
 
 Pré-requisito: Docker com Compose.
 
-1. Copie `.env.example` para `.env` e preencha as quatro senhas. O arquivo sugere um comando para gerá-las.
+1. Copie `.env.example` para `.env` e preencha as senhas. O arquivo sugere um comando para gerá-las.
 2. Execute `docker compose up --build -d --wait`.
 3. Abra <http://localhost:8080> no Chrome, Edge ou Firefox.
 
@@ -64,8 +64,19 @@ Uma vez por dia, a partir das 3h de Brasília, a API apaga o que venceu e regist
 | `CLOUDPATH_RETENCAO_AUDITORIA_DIAS` | 365 | 30 |
 | `CLOUDPATH_RETENCAO_SESSAO_DIAS` | 30, após expirar ou ser revogada | 1 |
 | `CLOUDPATH_RETENCAO_SISTEMA_DIAS` | 90, após a exclusão | 7 |
+| `CLOUDPATH_RETENCAO_LINK_SENHA_DIAS` | 30, após o vencimento do link | 1 |
 | `CLOUDPATH_RETENCAO_HORARIO` | `03:00` | n/a |
 | `CLOUDPATH_RETENCAO_HABILITADA` | `true` | n/a |
+
+## Fazer backup
+
+Defina `CLOUDPATH_BACKUP_SENHA` no `.env`, com ao menos 20 caracteres, e guarde uma cópia em um cofre de senhas. Na raiz, em Git Bash ou outro `bash`:
+
+```sh
+scripts/backup.sh
+```
+
+O arquivo é cifrado e guardado por até 90 dias. Restauração e testes em [backup](docs/operations/BACKUP.md).
 
 ## Documentação
 
@@ -92,5 +103,5 @@ Uma vez por dia, a partir das 3h de Brasília, a API apaga o que venceu e regist
 
 - O Compose é só para uso local: não há TLS nem configuração de produção.
 - Os limites de login e de pedidos de senha ficam em memória, para uma única instância.
-- Links de senha vencidos permanecem no banco, só como hash. A retenção decidida não os inclui.
-- O backup é manual e não tem prazo de guarda definido.
+- O backup não é agendado. O descarte após 90 dias ocorre quando o script roda.
+- A auditoria é gravada, mas ainda não tem tela de consulta.

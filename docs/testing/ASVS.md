@@ -1,6 +1,6 @@
 # Checklist OWASP ASVS 5.0.0
 
-Exigência do RNF01: nível 1 e itens aplicáveis do nível 2. Autoavaliação do projeto em 2026-12-24, feita com apoio do assistente de código, sem auditoria externa. Os números são os do [ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0) (CC BY-SA 4.0); as descrições foram resumidas.
+Exigência do RNF01: nível 1 e itens aplicáveis do nível 2. Autoavaliação do projeto em 2026-12-24, atualizada na mesma data com as decisões D14 a D18, feita com apoio do assistente de código, sem auditoria externa. Os números são os do [ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0) (CC BY-SA 4.0); as descrições foram resumidas.
 
 **Situações:** *Atende*, com evidência; *Não se aplica*, porque a função não existe; *Implantação*, depende do ambiente de produção, que não existe; *Pendente*, exige decisão dos autores.
 
@@ -8,18 +8,10 @@ Exigência do RNF01: nível 1 e itens aplicáveis do nível 2. Autoavaliação d
 
 | Situação | Itens |
 |---|---|
-| Atende | 44 |
+| Atende | 47 |
 | Não se aplica | 20 |
 | Implantação | 3 |
-| Pendente | 3 |
-
-### Pendentes
-
-| Item | Exigência | Situação e proposta |
-|---|---|---|
-| 6.2.3 | A troca de senha pede a senha atual | Não há troca com a sessão aberta. A pessoa usa o link de uso único enviado por e-mail, que não pede a senha atual. Proposta: aceitar como exceção no MVP ou autorizar uma tela de troca de senha |
-| 15.1.1 | Prazos documentados para corrigir dependências vulneráveis | Não há prazos. Hoje, vulnerabilidade crítica reprova o CI. Proposta: crítica, antes da próxima entrega; alta, 30 dias; demais, 90 dias |
-| 15.2.1 | Componentes dentro desses prazos | Depende do item anterior |
+| Pendente | 0 |
 
 ### Dependem da implantação
 
@@ -48,7 +40,7 @@ Exigência do RNF01: nível 1 e itens aplicáveis do nível 2. Autoavaliação d
 | 4.1.1 | `Content-Type` com charset | Conferido nas respostas. Corrigido no I7 para HTML, CSS, scripts e SVG |
 | 6.1.1, 6.3.1 | Defesa contra força bruta, documentada e aplicada | [Segurança](../architecture/SEGURANCA.md) e T14 |
 | 6.2.1, 6.2.4, 6.2.5, 6.2.8 | Tamanho, senhas comuns, composição livre, sem alteração | 12 a 128 caracteres; lista das 5.000 mais comuns com esse tamanho; `PoliticaSenhaTest` |
-| 6.2.2 | A pessoa consegue trocar a senha | Pelo link enviado por e-mail: `SenhaTest` |
+| 6.2.2, 6.2.3 | A pessoa troca a própria senha, informando a atual | Em "Minha conta": `AlterarSenhaTest`. Quem a esqueceu usa o link por e-mail: `SenhaTest` |
 | 6.2.6, 6.2.7 | Campo mascarado; colar e gerenciadores permitidos | `type="password"` e `autocomplete`; nada bloqueia a colagem |
 | 6.3.2 | Sem contas padrão | As contas de demonstração só existem no perfil `dev` e com senha definida no `.env` |
 | 6.4.1, 6.4.2 | Convite aleatório e curto; sem pergunta secreta | 256 bits, uso único, 24 h: `SenhaTest` |
@@ -61,6 +53,8 @@ Exigência do RNF01: nível 1 e itens aplicáveis do nível 2. Autoavaliação d
 | 13.4.1 | Sem metadados de controle de versão | As imagens só recebem o programa e os arquivos da interface |
 | 14.2.1 | Nada sensível na URL | O token do link vai no fragmento, que não chega ao servidor |
 | 14.3.1 | Dados apagados do navegador ao fim da sessão | Ocorria só no logout. Estendido no I7 à sessão que expira: `cliente.test.ts` |
+| 15.1.1 | Prazos documentados para corrigir dependências vulneráveis | [ADR 0012](../decisions/0012-correcao-de-vulnerabilidades.md): crítica bloqueia a entrega; alta, 30 dias; demais, 90 |
+| 15.2.1 | Componentes dentro desses prazos | [Vulnerabilidades em aberto](../architecture/SEGURANCA.md#vulnerabilidades-em-aberto): nenhuma crítica nem fora do prazo |
 | 15.3.1 | Só os campos necessários na resposta | DTOs próprios; o hash da senha nunca sai da API |
 
 ### Não se aplicam
@@ -73,7 +67,7 @@ Exigência do RNF01: nível 1 e itens aplicáveis do nível 2. Autoavaliação d
 | 5.2.1, 5.2.2, 5.3.1, 5.3.2 | Não há envio de arquivos. Rever com a importação de CSV, na V2 |
 | 9.1.1, 9.1.2, 9.1.3, 9.2.1 | Os tokens são opacos, não autocontidos |
 | 10.4.1 a 10.4.5 | Não há servidor OAuth |
-| 11.3.1, 11.3.2 | A aplicação não cifra dados |
+| 11.3.1, 11.3.2 | A aplicação não cifra dados. O backup, fora dela, usa o AES-256 do GnuPG |
 
 ## Nível 2: itens mais relevantes
 

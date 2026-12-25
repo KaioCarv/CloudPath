@@ -32,7 +32,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** D10 e RNF03: prazos, isolamento, agendamento e registro. As garantias por SQL direto ficam em EsquemaTest. */
+/** D10, D15 e RNF03: prazos, isolamento, agendamento e registro. As garantias por SQL direto ficam em EsquemaTest. */
 class RetencaoTest extends TesteDeApi {
 
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
@@ -59,16 +59,16 @@ class RetencaoTest extends TesteDeApi {
 
     @Test
     void D10_prazosPadraoSaoOsDefinidosPelosAutores() {
-        assertThat(configurada).isEqualTo(new RetencaoProperties(false, LocalTime.of(3, 0), FUSO, 365, 30, 90));
+        assertThat(configurada).isEqualTo(new RetencaoProperties(false, LocalTime.of(3, 0), FUSO, 365, 30, 90, 30));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"auditoria-dias=29", "sessao-dias=0", "sistema-excluido-dias=6"})
+    @ValueSource(strings = {"auditoria-dias=29", "sessao-dias=0", "sistema-excluido-dias=6", "link-senha-dias=0"})
     void D10_prazoAbaixoDoMinimoImpedeAInicializacao(String invalido) {
         var base = new ApplicationContextRunner().withUserConfiguration(ComPrazos.class).withPropertyValues(
                 "cloudpath.retencao.horario=03:00", "cloudpath.retencao.fuso=America/Sao_Paulo",
                 "cloudpath.retencao.auditoria-dias=30", "cloudpath.retencao.sessao-dias=1",
-                "cloudpath.retencao.sistema-excluido-dias=7");
+                "cloudpath.retencao.sistema-excluido-dias=7", "cloudpath.retencao.link-senha-dias=1");
         base.run(c -> assertThat(c).hasNotFailed());
         base.withPropertyValues("cloudpath.retencao." + invalido).run(c -> assertThat(c).hasFailed());
     }
@@ -86,7 +86,7 @@ class RetencaoTest extends TesteDeApi {
         }
         servico(PADRAO, Clock.systemUTC()).executar();
         assertThat(Banco.acoesAuditadas(org)).containsExactlyInAnyOrder("DIA_0", "DIA_364");
-        assertThat(execucoes(org)).containsExactly("CONCLUIDA 365/30/90 2/0/0");
+        assertThat(execucoes(org)).containsExactly("CONCLUIDA 365/30/90/30 2/0/0/0");
     }
 
     @Test
@@ -102,7 +102,22 @@ class RetencaoTest extends TesteDeApi {
         assertThat(Banco.consultarComoApp(org, "select id from sessao"))
                 .containsExactlyInAnyOrder(expiradaHa29.toString(), revogadaHa29.toString(), trocadaEmVigor.toString())
                 .doesNotContain(expiradaHa30.toString(), revogadaHa30.toString());
-        assertThat(execucoes(org)).containsExactly("CONCLUIDA 365/30/90 0/2/0");
+        assertThat(execucoes(org)).containsExactly("CONCLUIDA 365/30/90/30 0/2/0/0");
+    }
+
+    @Test
+    void D15_linkDeSenhaSaiTrintaDiasDepoisDeVencer() throws SQLException {
+        UUID pessoa = Banco.pessoa(org, Perfil.ANALISTA).id();
+        link(pessoa, 30, "usado_em");
+        link(pessoa, 30, "invalidado_em");
+        // Usado há mais de 30 dias, mas o prazo conta do vencimento.
+        UUID vencidoHa29 = link(pessoa, 29, "usado_em");
+        link(pessoa, 30, null);
+        UUID vigente = link(Banco.pessoa(org, Perfil.ANALISTA).id(), -1, null);
+        servico(PADRAO, Clock.systemUTC()).executar();
+        assertThat(Banco.consultarComoApp(org, "select id from token_redefinicao"))
+                .containsExactlyInAnyOrder(vencidoHa29.toString(), vigente.toString());
+        assertThat(execucoes(org)).containsExactly("CONCLUIDA 365/30/90/30 0/0/0/3");
     }
 
     @Test
@@ -119,7 +134,7 @@ class RetencaoTest extends TesteDeApi {
         assertThat(Banco.consultarComoApp(org,
                 "select acao || recurso_id || coalesce(ator_id::text, ' sem ator') from auditoria"))
                 .containsExactly("SISTEMA_EXPURGADO" + vencido + " sem ator");
-        assertThat(execucoes(org)).containsExactly("CONCLUIDA 365/30/90 0/0/1");
+        assertThat(execucoes(org)).containsExactly("CONCLUIDA 365/30/90/30 0/0/1/0");
     }
 
     @Test
@@ -140,7 +155,7 @@ class RetencaoTest extends TesteDeApi {
         servico(PADRAO, Clock.systemUTC()).executar();
         assertThat(sistemas()).hasSize(4);
         assertThat(Banco.consultarComoApp(org, "select id from dependencia")).hasSize(2);
-        assertThat(execucoes(org)).containsExactly("CONCLUIDA 365/30/90 0/0/0");
+        assertThat(execucoes(org)).containsExactly("CONCLUIDA 365/30/90/30 0/0/0/0");
     }
 
     @Test
@@ -179,14 +194,14 @@ class RetencaoTest extends TesteDeApi {
         servico.executar();
         assertThat(sistemas()).hasSize(1);
         assertThat(Banco.acoesAuditadas(org)).containsExactly("ANTIGA");
-        assertThat(execucoes(org)).containsExactly("FALHA 365/30/90 -");
+        assertThat(execucoes(org)).containsExactly("FALHA 365/30/90/30 -");
         assertThat(Banco.acoesAuditadas(outra)).isEmpty();
-        assertThat(execucoes(outra)).containsExactly("CONCLUIDA 365/30/90 1/0/0");
+        assertThat(execucoes(outra)).containsExactly("CONCLUIDA 365/30/90/30 1/0/0/0");
 
         // Corrigida a causa, a verificação seguinte do mesmo dia conclui a limpeza.
         servico(PADRAO, Clock.systemUTC()).executar();
         assertThat(sistemas()).isEmpty();
-        assertThat(execucoes(org)).containsExactlyInAnyOrder("FALHA 365/30/90 -", "CONCLUIDA 365/30/90 1/0/1");
+        assertThat(execucoes(org)).containsExactlyInAnyOrder("FALHA 365/30/90/30 -", "CONCLUIDA 365/30/90/30 1/0/1/0");
     }
 
     @Test
@@ -228,7 +243,7 @@ class RetencaoTest extends TesteDeApi {
     }
 
     private static RetencaoProperties config(LocalTime horario) {
-        return new RetencaoProperties(true, horario, FUSO, 365, 30, 90);
+        return new RetencaoProperties(true, horario, FUSO, 365, 30, 90, 30);
     }
 
     private static Clock em(LocalDate dia, String hora) {
@@ -266,14 +281,32 @@ class RetencaoTest extends TesteDeApi {
         return id;
     }
 
+    /** Vencido há tantos dias e uma hora, para provar o limite exato. A coluna indica como foi encerrado, um dia antes. */
+    private UUID link(UUID pessoa, int vencido, String encerradoEm) throws SQLException {
+        UUID id = UUID.randomUUID();
+        return comoApp(org, c -> {
+            atualizar(c, """
+                    insert into token_redefinicao
+                        (id, organizacao_id, usuario_id, finalidade, token_hash, criado_em, expira_em)
+                    values (?, organizacao_atual(), ?, 'CONVITE', sha256(?::text::bytea),
+                            now() - make_interval(days => ? + 3), now() - make_interval(days => ?, hours => 1))
+                    """, id, pessoa, id.toString(), vencido, vencido);
+            if (encerradoEm != null) {
+                atualizar(c, "update token_redefinicao set " + encerradoEm + " = expira_em - interval '1 day' where id = ?", id);
+            }
+            return id;
+        });
+    }
+
     private List<String> sistemas() throws SQLException {
         return Banco.consultarComoApp(org, "select id from sistema");
     }
 
     private static List<String> execucoes(UUID organizacao) throws SQLException {
         return Banco.consultarComoApp(organizacao, """
-                select situacao || ' ' || auditoria_dias || '/' || sessao_dias || '/' || sistema_dias || ' '
-                       || coalesce(auditorias_removidas || '/' || sessoes_removidas || '/' || sistemas_removidos, '-')
+                select situacao || ' ' || auditoria_dias || '/' || sessao_dias || '/' || sistema_dias || '/' || link_senha_dias || ' '
+                       || coalesce(auditorias_removidas || '/' || sessoes_removidas || '/' || sistemas_removidos
+                                   || '/' || links_senha_removidos, '-')
                   from execucao_retencao
                 """);
     }

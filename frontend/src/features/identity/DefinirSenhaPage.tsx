@@ -7,20 +7,10 @@ import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { mensagemDeErro, mostrarErrosNosCampos, temCodigo } from '../../lib/erros';
 import { useDefinirSenha } from './api';
+import { camposNovaSenha, DICA_NOVA_SENHA, senhasDiferentes, senhasIguais } from './novaSenha';
 import { PaginaPublica } from './PaginaPublica';
 
-const esquema = z
-  .object({
-    senha: z
-      .string()
-      .min(12, 'Use ao menos 12 caracteres.')
-      .max(128, 'Use no máximo 128 caracteres.'),
-    confirmacao: z.string(),
-  })
-  .refine((d) => d.senha === d.confirmacao, {
-    path: ['confirmacao'],
-    message: 'As senhas não são iguais.',
-  });
+const esquema = z.object(camposNovaSenha).refine(senhasIguais, senhasDiferentes);
 
 function LinkInvalido() {
   return (
@@ -72,7 +62,7 @@ export function DefinirSenhaPage() {
           >
             <FormField
               rotulo="Nova senha"
-              dica="Ao menos 12 caracteres. Uma frase fácil de lembrar funciona bem."
+              dica={DICA_NOVA_SENHA}
               type="password"
               autoComplete="new-password"
               erro={formState.errors.senha?.message}

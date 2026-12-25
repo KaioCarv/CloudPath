@@ -27,4 +27,4 @@ Registrados em `infra/zap/baseline.conf`. Qualquer outro alerta reprova o CI.
 | 10063, `Permissions-Policy` ausente | O alerta é sobre um arquivo de script; as páginas têm o cabeçalho |
 | 10109 e 10112 | Informativos: a interface é uma SPA e usa cookies de sessão |
 
-O passo do CI foi validado com o actionlint e executado localmente com o mesmo comando e a mesma imagem. No GitHub, só rodará após o push.
+O passo do CI foi validado com o actionlint e executado localmente com o mesmo comando e a mesma imagem. No GitHub, passou em 2026-12-24, na [execução do commit `7a58a64`](https://github.com/KaioCarv/CloudPath/actions/runs/51683022662).

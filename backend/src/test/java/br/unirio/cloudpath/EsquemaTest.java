@@ -36,8 +36,8 @@ class EsquemaTest extends TesteDeApi {
     private static final String EXECUCAO_DE_RETENCAO = """
             insert into execucao_retencao
                 (organizacao_id, dia, situacao, executada_em, auditoria_dias, sessao_dias, sistema_dias,
-                 auditorias_removidas, sessoes_removidas, sistemas_removidos)
-            values (organizacao_atual(), current_date, 'CONCLUIDA', now(), 365, 30, 90, 0, 0, 0)
+                 auditorias_removidas, sessoes_removidas, sistemas_removidos, link_senha_dias, links_senha_removidos)
+            values (organizacao_atual(), current_date, 'CONCLUIDA', now(), 365, 30, 90, 0, 0, 0, 30, 0)
             """;
 
     @Autowired
@@ -191,7 +191,8 @@ class EsquemaTest extends TesteDeApi {
     }
 
     @ParameterizedTest
-    @CsvSource({"expurgar_auditoria, 29 days", "expurgar_sessoes, 23 hours", "expurgar_sistemas, 6 days"})
+    @CsvSource({"expurgar_auditoria, 29 days", "expurgar_sessoes, 23 hours", "expurgar_sistemas, 6 days",
+        "expurgar_links_senha, 23 hours"})
     void D10_bancoRecusaPrazoAbaixoDoMinimo(String funcao, String prazo) throws SQLException {
         UUID org = Banco.organizacao();
         for (String limite : List.of("now() - interval '" + prazo + "'", "null::timestamptz", "'infinity'::timestamptz")) {
@@ -213,13 +214,20 @@ class EsquemaTest extends TesteDeApi {
                         values (gen_random_uuid(), organizacao_atual(), ?, gen_random_uuid(), 'ACESSO',
                                 sha256(?::text::bytea), now() - interval '400 days', now() - interval '399 days',
                                 now() - interval '399 days')
+                        """, pessoa, pessoa.toString())
+                + atualizar(c, """
+                        insert into token_redefinicao
+                            (id, organizacao_id, usuario_id, finalidade, token_hash, criado_em, expira_em)
+                        values (gen_random_uuid(), organizacao_atual(), ?, 'CONVITE', sha256(?::text::bytea),
+                                now() - interval '400 days', now() - interval '399 days')
                         """, pessoa, pessoa.toString()));
         String limpar = "select expurgar_auditoria(now() - interval '31 days') || '/'"
                 + " || expurgar_sessoes(now() - interval '31 days') || '/'"
+                + " || expurgar_links_senha(now() - interval '31 days') || '/'"
                 + " || (select count(*) from expurgar_sistemas(now() - interval '31 days'))";
-        assertThat(Banco.consultarComoApp(Banco.organizacao(), limpar)).containsExactly("0/0/0");
-        assertThat(Banco.consultarComoApp(null, limpar)).containsExactly("0/0/0");
-        assertThat(Banco.consultarComoApp(dona, limpar)).containsExactly("1/1/1");
+        assertThat(Banco.consultarComoApp(Banco.organizacao(), limpar)).containsExactly("0/0/0/0");
+        assertThat(Banco.consultarComoApp(null, limpar)).containsExactly("0/0/0/0");
+        assertThat(Banco.consultarComoApp(dona, limpar)).containsExactly("1/1/1/1");
     }
 
     @Test
@@ -228,6 +236,8 @@ class EsquemaTest extends TesteDeApi {
         comoApp(org, c -> atualizar(c, EXECUCAO_DE_RETENCAO));
         assertarErro("23505", () -> comoApp(org, c -> atualizar(c, EXECUCAO_DE_RETENCAO)));
         assertarErro("23514", () -> comoApp(org, c -> atualizar(c, EXECUCAO_DE_RETENCAO.replace("CONCLUIDA", "FALHA"))));
+        assertarErro("23514", () -> comoApp(org, c -> atualizar(c,
+                EXECUCAO_DE_RETENCAO.replace("current_date", "current_date + 1").replace("30, 0)", "30, null)"))));
         for (String comando : List.of("update execucao_retencao set sistema_dias = 1", "delete from execucao_retencao")) {
             assertarNegado(() -> comoDono(org, c -> atualizar(c, comando)));
         }
@@ -270,6 +280,21 @@ class EsquemaTest extends TesteDeApi {
         assertarErro("23505", () -> inserirToken(org, pessoa.id()));
         comoApp(org, c -> atualizar(c, "update token_redefinicao set invalidado_em = now()"));
         inserirToken(org, pessoa.id());
+    }
+
+    @Test
+    void RF23_linkEncerradoNaoVoltaAValerEVencidoNaoPodeSerUsado() throws SQLException {
+        UUID org = Banco.organizacao();
+        var pessoa = Banco.pessoa(org, Perfil.ANALISTA);
+        for (String coluna : List.of("usado_em", "invalidado_em")) {
+            inserirToken(org, pessoa.id());
+            comoApp(org, c -> atualizar(c, "update token_redefinicao set " + coluna + " = now()"
+                    + " where usado_em is null and invalidado_em is null"));
+            assertarNegado(() -> comoApp(org, c -> atualizar(c, "update token_redefinicao set " + coluna + " = null")));
+        }
+        inserirToken(org, pessoa.id());
+        assertarErro("23514", () -> comoApp(org, c -> atualizar(c, "update token_redefinicao set usado_em = expira_em"
+                + " where usado_em is null and invalidado_em is null")));
     }
 
     @Test

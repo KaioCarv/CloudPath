@@ -84,10 +84,15 @@ public class AutenticacaoService {
             Instant agora = relogio.instant();
             UUID familia = UUID.randomUUID();
             auditoria.registrar(AcaoAuditada.LOGIN_REALIZADO, c.usuarioId(), "SESSAO", familia);
-            return emitir(c.organizacaoId(), c.usuarioId(), familia, agora, agora.plus(config.duracaoFamilia()));
+            return iniciarFamilia(c.organizacaoId(), c.usuarioId(), familia, agora);
         });
         tentativa.sucesso();
         return tokens;
+    }
+
+    /** Exige transação aberta, com a linha do usuário já bloqueada por quem conferiu a senha. */
+    Tokens iniciarFamilia(UUID organizacao, UUID usuario, UUID familia, Instant agora) {
+        return emitir(organizacao, usuario, familia, agora, agora.plus(config.duracaoFamilia()));
     }
 
     public Optional<UsuarioAutenticado> autenticar(TokenOpaco acesso) {

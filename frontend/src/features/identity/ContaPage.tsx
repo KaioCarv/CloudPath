@@ -1,5 +1,6 @@
 import { DescriptionList } from '../../components/ui/DescriptionList';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { AlterarSenha } from './AlterarSenha';
 import { useSessao } from './api';
 import { ListaPerfis } from './DadosPessoa';
 
@@ -17,6 +18,7 @@ export function ContaPage() {
           ['Perfis', <ListaPerfis key="perfis" perfis={sessao.perfis} />],
         ]}
       />
+      <AlterarSenha />
     </>
   );
 }

@@ -22,7 +22,7 @@ updates:
       # Acompanha o Node 24
       - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
   - package-ecosystem: docker
-    directories: [/backend, /frontend]
+    directories: [/backend, /frontend, /infra/postgres]
     schedule: { interval: weekly }
     ignore:
       # Java 21 e Node 24
@@ -30,12 +30,11 @@ updates:
       - { dependency-name: node, update-types: ['version-update:semver-major'] }
       # Permanece na linha estável 1.30; a 1.31 é a de desenvolvimento
       - { dependency-name: nginx, versions: ['>=1.31'] }
+      # PostgreSQL 18; mudar de versão principal exige migrar os dados
+      - { dependency-name: postgres, update-types: ['version-update:semver-major'] }
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
-    ignore:
-      # PostgreSQL 18; mudar de versão principal exige migrar os dados
-      - { dependency-name: postgres, update-types: ['version-update:semver-major'] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

@@ -137,6 +137,54 @@ test('RF23: recuperar a senha encerra a sessão anterior, e o link só serve uma
   await entrar(page, email, 'segunda frase secreta');
 });
 
+test('RF23: trocar a senha em Minha conta mantém esta sessão e encerra as outras', async ({
+  page,
+  browser,
+}, info) => {
+  test.slow();
+  const email = novoEmail();
+  await entrar(page, ADMIN);
+  await criarUsuario(page, 'Pessoa que troca a senha', email);
+  const convite = extrairLink(await aguardarEmail(page, email, 'Seu acesso ao CloudPath'));
+  await definirSenha(page, convite, 'primeira frase secreta');
+  await expect(page.getByText('Senha definida.')).toBeVisible();
+  await entrar(page, email, 'primeira frase secreta');
+  const outro = await browser.newContext();
+  const outraAba = await outro.newPage();
+  await entrar(outraAba, email, 'primeira frase secreta');
+
+  await page.goto('/conta');
+  const atual = page.getByLabel('Senha atual');
+  const nova = page.getByLabel('Nova senha', { exact: true });
+  const repetida = page.getByLabel('Repita a nova senha');
+  await atual.fill('nao e esta');
+  await nova.fill('segunda frase secreta');
+  await repetida.fill('segunda frase secreta');
+  await page.keyboard.press('Enter');
+  await expect(atual).toHaveAccessibleDescription('Está incorreta.');
+  await expect(atual).toBeFocused();
+  await verificarAcessibilidade(page);
+  await semRolagemHorizontal(page);
+  await page.screenshot({ path: info.outputPath('alterar-senha-erro.png'), fullPage: true });
+
+  // Só com o teclado, a partir do campo que recebeu o foco.
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('primeira frase secreta');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toContainText('Senha alterada.');
+  await expect(atual).toHaveValue('');
+  await verificarAcessibilidade(page);
+  await page.screenshot({ path: info.outputPath('alterar-senha.png'), fullPage: true });
+  await aguardarEmail(page, email, 'Sua senha do CloudPath foi alterada');
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Minha conta' })).toBeVisible();
+  await outraAba.reload();
+  await expect(outraAba.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+  await entrar(outraAba, email, 'segunda frase secreta');
+  await outro.close();
+});
+
 test('RF23: a organização não fica sem administrador', async ({ page }) => {
   await entrar(page, ADMIN);
   // Pelo endereço, porque na lista a pessoa pode estar em qualquer página.

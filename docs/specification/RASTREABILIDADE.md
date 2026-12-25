@@ -7,11 +7,10 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 - **Testes:** T01 a T23 vêm do PDF. "Compl." indica teste complementar proposto pelo projeto.
 - **EM ANDAMENTO** em requisito transversal: a parte do incremento atual está pronta e testada; o restante depende dos próximos.
 - **VALIDADO em requisito transversal** vale para as funções do MVP. Rota ou tabela nova na V2 entra nos mesmos testes.
-- **IMPLEMENTADO:** RNF08 e RNF14 aguardam a execução do pipeline no GitHub, que depende de push.
 - **RF01:** todas as ações da matriz de permissões do PDF que são do MVP têm rota e teste. As duas restantes, exportar resultados e conduzir sessões de estudo, são da V2 e serão testadas com o RF22 e o RF24.
 - **RN06 e RN07** são verificadas pela aplicação, não pelo banco. Motivo no [ADR 0007](../decisions/0007-pre-requisitos-de-aprovacao.md).
 - **Evidência:** [resultados de testes](../testing/RESULTADOS.md).
-- **D1 a D13:** decisões, com a situação de cada uma, descritas no [plano](../PLANO.md#9-decisões-da-dupla).
+- **D1 a D18:** decisões, com a situação de cada uma, descritas no [plano](../PLANO.md#9-decisões-da-dupla).
 
 ## Requisitos funcionais (PDF, seções 3 e 4)
 
@@ -39,27 +38,27 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 | RF20 | Explicar com RAG | V3 | ai | RF10, RF19 | Referências recuperadas ou aviso de insuficiência | T13, T20, T21 | V3 | NÃO INICIADO |
 | RF21 | Sugerir ações contextualizadas | V3 | ai | RF20 | Sugestões separadas da recomendação oficial | T20 | V3 | NÃO INICIADO |
 | RF22 | Exportar dados de pesquisa | V2 | study | RF24 | Dados por código de participante, sem nomes, e-mails ou segredos | T22 | V2 | NÃO INICIADO |
-| RF23 | Gerenciar usuários e senha | MVP | identity | RF01, D7 | Admin cria, edita e desativa na própria organização; token de redefinição de uso único, com hash e expiração curta | T10; compl.: reuso, expiração e resposta idêntica | I1 (consulta), I2 | VALIDADO |
+| RF23 | Gerenciar usuários e senha | MVP | identity | RF01, D7, D14, D15 | Admin cria, edita e desativa na própria organização; token de redefinição de uso único, com hash e expiração curta; troca da própria senha com a atual | T10; compl.: reuso, expiração e resposta idêntica; `AlterarSenhaTest` | I1 (consulta), I2, I7 | VALIDADO |
 | RF24 | Modo de estudo | V2 | study | RF07, protocolo, D9 | Sessão por participante, cenário, condição e ordem; tempos; instrumentos; isolamento | T23 | V2 | NÃO INICIADO |
 
 ## Requisitos não funcionais (PDF, seção 5)
 
 | ID | Categoria | Fase | Onde se aplica | Critério de aceite | Verificação | Incr. | Estado |
 |---|---|---|---|---|---|---|---|
-| RNF01 | Autenticação | MVP | identity, proxy | Argon2id ou BCrypt; política de senha; 429; cookie HttpOnly, Secure e SameSite; refresh rotativo; revogação; CSRF; TLS em produção | T14; compl.: rotação, reuso e CSRF; [ASVS](../testing/ASVS.md) nível 1 e itens aplicáveis do 2 | I1, I2, I7 | EM ANDAMENTO |
+| RNF01 | Autenticação | MVP | identity, proxy | Argon2id ou BCrypt; política de senha; 429; cookie HttpOnly, Secure e SameSite; refresh rotativo; revogação; CSRF; TLS em produção | T14; compl.: rotação, reuso e CSRF; `AlterarSenhaTest`; [ASVS](../testing/ASVS.md) nível 1, sem pendências, e itens aplicáveis do 2. Falta TLS em produção | I1, I2, I7 | EM ANDAMENTO |
 | RNF02 | Isolamento | MVP | todos | Filtro central e FKs compostas; acesso cruzado retorna 404 | T10, T15; teste gerado por endpoint | I1 em diante | VALIDADO |
-| RNF03 | Privacidade | MVP, V2 | todos, study | Sem credenciais ou código proprietário; exportação anonimizada; retenção definida; dados mínimos do participante | T22; revisão manual; compl.: `RetencaoTest` | I6, I7, V2 | EM ANDAMENTO |
+| RNF03 | Privacidade | MVP, V2 | todos, study | Sem credenciais ou código proprietário; exportação anonimizada; retenção definida, inclusive de links de senha e backups (D10, D15, D16); dados mínimos do participante | T22; revisão manual; compl.: `RetencaoTest`, `testar-backup.sh` | I6, I7, V2 | EM ANDAMENTO |
 | RNF04 | Desempenho | MVP | API | p95 ≤ 2 s em operações comuns sem IA, 20 usuários concorrentes, ambiente documentado | [k6](../testing/CARGA.md) | I7 | VALIDADO |
 | RNF05 | Reprodutibilidade | MVP | decisionmodel, assessment | Versão, entradas, caminho e resultado persistidos | T01–T09; jqwik | I4, I5 | VALIDADO |
 | RNF06 | Usabilidade | MVP, V2 | frontend | Progresso, ajuda e salvamento | [Avaliação heurística](../testing/AVALIACAO_HEURISTICA.md) pelos autores, pendente; SUS no estudo (V2) | I5, I7, V2 | EM ANDAMENTO |
 | RNF07 | Acessibilidade | MVP | frontend | WCAG 2.2 AA: teclado, contraste, rótulos e erros | axe, Lighthouse e inspeção manual | I1 em diante | EM ANDAMENTO |
-| RNF08 | Manutenibilidade | MVP | todos | Módulos separados, testes, migrations e OpenAPI | CI e teste de fronteira entre módulos | I1 em diante | IMPLEMENTADO |
-| RNF09 | Resiliência | MVP, V3 | infra, ai | Backup e restauração testados; falha de IA não impede diagnóstico | [Ensaio de restauração](../operations/BACKUP.md) (I7), feito; T13 (V3) | I7, V3 | EM ANDAMENTO |
-| RNF10 | Auditoria | MVP | audit | Autor, data e ação; sem dados sensíveis; somente inserção, exceto a limpeza da D10 | T14; compl.: UPDATE e DELETE negados | I1 em diante | VALIDADO |
+| RNF08 | Manutenibilidade | MVP | todos | Módulos separados, testes, migrations e OpenAPI | [CI](https://github.com/KaioCarv/CloudPath/actions/runs/51683022662) e teste de fronteira entre módulos | I1 em diante | VALIDADO |
+| RNF09 | Resiliência | MVP, V3 | infra, ai | Backup e restauração testados; falha de IA não impede diagnóstico | [Backup cifrado e ensaio de restauração](../operations/BACKUP.md#testar-a-restauração) (D16), feitos e repetíveis por script; T13 (V3) | I7, V3 | EM ANDAMENTO |
+| RNF10 | Auditoria | MVP | audit | Autor, data e ação; sem dados sensíveis; somente inserção, exceto a limpeza da D10. Obrigatória no MVP, com 365 dias de retenção e sem rota de consulta (D18) | T14; compl.: UPDATE e DELETE negados; `RetencaoTest` | I1 em diante | VALIDADO |
 | RNF11 | Portabilidade | MVP, V3 | infra, ai | Execução local via Docker Compose; IA substituível por interface | Subida a partir de clone limpo | I1, V3 | EM ANDAMENTO |
 | RNF12 | Qualidade da IA | V3 | ai | Citações verificáveis, abstenção e testes de alucinação, vazamento e injection | T20, T21; QA4–QA6 | V3 | NÃO INICIADO |
 | RNF13 | Segurança web | MVP | web, proxy | Validação no backend; CSP, HSTS, nosniff e Referrer-Policy; CORS restrito; RFC 9457 sem stack trace | Testes de cabeçalho e erro; [ZAP](../testing/SEGURANCA_DINAMICA.md) | I1, I7 | VALIDADO |
-| RNF14 | Cadeia de desenvolvimento | MVP | CI | SAST, SCA, segredos e ZAP baseline; falha em achado crítico | Execução do pipeline | I1, I7 | IMPLEMENTADO |
+| RNF14 | Cadeia de desenvolvimento | MVP | CI | SAST, SCA, segredos e ZAP baseline; falha em achado crítico, em todas as imagens (D17) | [Execução do pipeline](https://github.com/KaioCarv/CloudPath/actions/runs/51683022662), anterior à D16 e à D17; as etapas novas foram executadas localmente | I1, I7 | VALIDADO |
 | RNF15 | Integridade | MVP | banco | Conteúdo concluído ou publicado imutável no banco; `@Version` com 409 | T16, T17; RN05 | I3 a I6 | VALIDADO |
 
 ## Regras de negócio (PDF, seção 8)

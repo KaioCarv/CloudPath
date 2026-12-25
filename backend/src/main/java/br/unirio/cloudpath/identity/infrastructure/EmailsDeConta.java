@@ -60,6 +60,17 @@ public class EmailsDeConta {
                 """);
     }
 
+    public boolean senhaAlterada(String para) {
+        return enviar(para, "Sua senha do CloudPath foi alterada", """
+                Olá,
+
+                A senha da sua conta no CloudPath acabou de ser alterada em "Minha conta". As outras sessões abertas
+                foram encerradas.
+
+                Se não foi você, redefina a senha em "Esqueci minha senha" e avise quem administra a sua organização.
+                """);
+    }
+
     public boolean enderecoAlterado(String enderecoAnterior) {
         return enviar(enderecoAnterior, "O e-mail da sua conta no CloudPath foi alterado", """
                 Olá,
