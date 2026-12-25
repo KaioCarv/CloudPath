@@ -467,7 +467,7 @@ A rota de convite não consta do PDF. Ela decorre da D7: sem reenvio, um convite
 - [x] Backup cifrado, com acesso restrito e descarte após 90 dias; restauração ensaiada por script.
 - [x] Vulnerabilidade crítica bloqueia a entrega, em todas as imagens. A do PostgreSQL foi substituída por esse motivo.
 - [x] `GET /api/auditoria` fora do MVP; trilha e retenção mantidas.
-- [ ] Execução do CI no GitHub com as novas etapas.
+- [x] [Execução do CI no GitHub](https://github.com/KaioCarv/CloudPath/actions/runs/51692972670) com as novas etapas: backup cifrado, ensaio de restauração e exame de todas as imagens.
 
 ## 9. Decisões da dupla
 

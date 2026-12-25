@@ -52,13 +52,13 @@ Fonte: *CloudPath, Especificação Técnica v0.3* (PDF), com a correção do DC6
 | RNF05 | Reprodutibilidade | MVP | decisionmodel, assessment | Versão, entradas, caminho e resultado persistidos | T01–T09; jqwik | I4, I5 | VALIDADO |
 | RNF06 | Usabilidade | MVP, V2 | frontend | Progresso, ajuda e salvamento | [Avaliação heurística](../testing/AVALIACAO_HEURISTICA.md) pelos autores, pendente; SUS no estudo (V2) | I5, I7, V2 | EM ANDAMENTO |
 | RNF07 | Acessibilidade | MVP | frontend | WCAG 2.2 AA: teclado, contraste, rótulos e erros | axe, Lighthouse e inspeção manual | I1 em diante | EM ANDAMENTO |
-| RNF08 | Manutenibilidade | MVP | todos | Módulos separados, testes, migrations e OpenAPI | [CI](https://github.com/KaioCarv/CloudPath/actions/runs/51683022662) e teste de fronteira entre módulos | I1 em diante | VALIDADO |
-| RNF09 | Resiliência | MVP, V3 | infra, ai | Backup e restauração testados; falha de IA não impede diagnóstico | [Backup cifrado e ensaio de restauração](../operations/BACKUP.md#testar-a-restauração) (D16), feitos e repetíveis por script; T13 (V3) | I7, V3 | EM ANDAMENTO |
+| RNF08 | Manutenibilidade | MVP | todos | Módulos separados, testes, migrations e OpenAPI | [CI](https://github.com/KaioCarv/CloudPath/actions/runs/51692972670) e teste de fronteira entre módulos | I1 em diante | VALIDADO |
+| RNF09 | Resiliência | MVP, V3 | infra, ai | Backup e restauração testados; falha de IA não impede diagnóstico | [Backup cifrado e ensaio de restauração](../operations/BACKUP.md#testar-a-restauração) (D16), feitos, também [no CI](https://github.com/KaioCarv/CloudPath/actions/runs/51692972670); T13 (V3) | I7, V3 | EM ANDAMENTO |
 | RNF10 | Auditoria | MVP | audit | Autor, data e ação; sem dados sensíveis; somente inserção, exceto a limpeza da D10. Obrigatória no MVP, com 365 dias de retenção e sem rota de consulta (D18) | T14; compl.: UPDATE e DELETE negados; `RetencaoTest` | I1 em diante | VALIDADO |
 | RNF11 | Portabilidade | MVP, V3 | infra, ai | Execução local via Docker Compose; IA substituível por interface | Subida a partir de clone limpo | I1, V3 | EM ANDAMENTO |
 | RNF12 | Qualidade da IA | V3 | ai | Citações verificáveis, abstenção e testes de alucinação, vazamento e injection | T20, T21; QA4–QA6 | V3 | NÃO INICIADO |
 | RNF13 | Segurança web | MVP | web, proxy | Validação no backend; CSP, HSTS, nosniff e Referrer-Policy; CORS restrito; RFC 9457 sem stack trace | Testes de cabeçalho e erro; [ZAP](../testing/SEGURANCA_DINAMICA.md) | I1, I7 | VALIDADO |
-| RNF14 | Cadeia de desenvolvimento | MVP | CI | SAST, SCA, segredos e ZAP baseline; falha em achado crítico, em todas as imagens (D17) | [Execução do pipeline](https://github.com/KaioCarv/CloudPath/actions/runs/51683022662), anterior à D16 e à D17; as etapas novas foram executadas localmente | I1, I7 | VALIDADO |
+| RNF14 | Cadeia de desenvolvimento | MVP | CI | SAST, SCA, segredos e ZAP baseline; falha em achado crítico, em todas as imagens (D17) | [Execução do pipeline](https://github.com/KaioCarv/CloudPath/actions/runs/51692972670), com o exame de todas as imagens | I1, I7 | VALIDADO |
 | RNF15 | Integridade | MVP | banco | Conteúdo concluído ou publicado imutável no banco; `@Version` com 409 | T16, T17; RN05 | I3 a I6 | VALIDADO |
 
 ## Regras de negócio (PDF, seção 8)

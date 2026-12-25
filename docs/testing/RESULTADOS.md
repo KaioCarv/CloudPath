@@ -362,7 +362,10 @@ Mesmo ambiente, em stacks isoladas, com volumes próprios e dados sintéticos. L
 
 ### Não verificado
 
-- As novas etapas do CI no GitHub, que dependem do push.
 - Restrição de acesso aos backups no macOS.
 - Agendamento do backup, que cabe a quem operar o ambiente.
 - Seguem pendentes os itens do I7: avaliação heurística, leitor de tela e HTTPS real.
+
+### Depois do push: CI no GitHub, 2026-12-24
+
+A [execução do commit `038c445`](https://github.com/KaioCarv/CloudPath/actions/runs/51692972670) passou nos sete jobs, na primeira tentativa. O job de E2E incluiu as etapas novas: `testar-backup.sh` e `ensaiar-restauracao.sh`, em Ubuntu 24.04, e a verificação de vulnerabilidades críticas em todas as imagens, inclusive a do PostgreSQL.
